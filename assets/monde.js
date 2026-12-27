@@ -174,7 +174,7 @@
 
   E.annee = (x) => (/^\s*\d{1,4}\s*$/.test(x) && +x >= 1 && +x <= 2999 ? +x : 0);
   E.lieu = (n) => E.lieux[n - 1] || null;
-  E.anneeEdition = { 1: 1992, 3: 1999, 5: 2020 };
+  E.anneeEdition = { 1: 1992, 3: 1999, 20: 2011, 5: 2020 };
   E.situation = (n, annee) => { const l = E.lieu(n); return l && annee ? l.epoques.find((e) => annee >= e.de && annee <= e.a) || null : null; };
   E.lienMonde = (n, annee) => `monde.html?lieu=${E.lieu(n).id}${annee ? `&amp;annee=${annee}` : ''}`;
   E.optionsLieux = (n) => `<option value="0">Autre lieu, ou pas encore choisi</option>${E.lieux.map((l, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>${l.nom}</option>`).join('')}`;

@@ -11,6 +11,7 @@
   E.EDITIONS = {
     1: { nom: '1re édition', court: '1re', an: '1991' },
     3: { nom: '3e édition', court: '3e', an: '1998' },
+    20: { nom: 'V20', court: 'V20', an: '2011' },
     5: { nom: 'V5', court: 'V5', an: '2018' },
   };
 
@@ -18,7 +19,7 @@
      p[1] et p[3] : [nom, jet ou coût, effet] pour les niveaux 1 à 5
      p[5]         : [niveau, nom, effet, amalgame éventuel]           */
   E.disciplines = [
-    { id: 'alienation', nom: { 3: 'Aliénation' }, resume: "Les Malkaviens de la 3e édition s'en servent pour réveiller la folie des autres, puis la diriger.", p: {
+    { id: 'alienation', nom: { 3: 'Aliénation' }, resume: "Les Malkaviens s'en servent pour réveiller la folie des autres, puis la diriger.", p: {
       3: [
         ['Passion', 'Charisme + Empathie', "Exacerbe ou étouffe l'émotion que la cible ressent déjà."],
         ['Hantise', 'Manipulation + Subterfuge', "Peuple les sens de la victime de visions fugaces, nuit après nuit."],
@@ -457,7 +458,7 @@
   E.clansDe = (ed) => E.clans.filter((c) => c.nom[ed]);
   E.camps = { camarilla: 'Camarilla', anarch: 'Anarchs', sabbat: 'Sabbat', independant: 'Indépendants', sansclan: 'Sans clan' };
 
-  /* ------------------------------------------------ Archétypes de personnalité (1re et 3e éditions) */
+  /* ------------------------------------------------ Archétypes de personnalité (1re, 3e et V20) */
   E.archetypes = [
     ['Ange gardien', "Protéger quelqu'un de plus faible."],
     ['Architecte', "Créer quelque chose qui dure."],
@@ -536,6 +537,30 @@
   };
 
   /* ------------------------------------------------ V5 : styles de prédation */
+  /* ------------------------------------------------ V20
+     Part de la 3e édition ; seules les différences sont écrites ici. */
+  const v20 = (obj, ...cles) => cles.forEach((k) => { if (obj[k]?.[3] !== undefined) obj[k][20] = obj[k][3]; });
+  E.disciplines.forEach((d) => v20(d, 'nom', 'p'));
+  E.clans.forEach((c) => v20(c, 'nom', 'surnom', 'd', 'f'));
+  E.disc.celerite.p[20] = [['Niveaux 1 à 5', '1 sang par action', "Le niveau s'ajoute aux jets de Dextérité, sans rien dépenser. Vous pouvez aussi changer des points de Célérité en actions physiques de plus, 1 sang chacune. Ces points ne s'ajoutent plus aux jets jusqu'à la fin du tour."]];
+  E.disc.puissance.p[20] = [['Niveaux 1 à 5', '1 sang pour des succès', "Le niveau s'ajoute aux jets de Force. Pour 1 point de sang, il donne des succès automatiques à la place, le temps d'un tour, dégâts au corps à corps compris."]];
+  Object.entries({
+    assamite: "Le sang des autres vampires les blesse : un niveau de dégâts par point bu, que rien n'absorbe. Ils versent aussi un dixième de leurs gains au clan.",
+    brujah: "Le sang chaud : la difficulté pour résister à la frénésie augmente de 2, et la Volonté ne permet pas de l'éviter.",
+    gangrel: "Chaque frénésie laisse un trait animal, dans le corps ou dans le comportement. Il finit par passer, mais les frénésies répétées peuvent le rendre permanent.",
+    malkavien: "Un dérangement permanent dès l'Étreinte, que rien ne guérit. Un point de Volonté le fait taire pour une scène.",
+    seth: "Le soleil les blesse davantage que les autres vampires. Une lumière vive leur retire un dé.",
+    tremere: "Leur sang se lie trop facilement : boire deux fois à un vampire suffit pour le lien complet, au lieu de trois.",
+    caitiff: "Aucune faiblesse de sang, mais pas de Statut à la création, et une difficulté de 2 en plus face aux vampires qui ont un clan. Leurs disciplines coûtent le niveau actuel × 6.",
+  }).forEach(([id, f]) => { E.clan[id].f[20] = f; });
+  E.regles[20] = { ...E.regles[3],
+    capacites: {
+      Talents: ['Athlétisme', 'Bagarre', 'Commandement', 'Empathie', 'Expérience de la rue', 'Expression', 'Intimidation', 'Intuition', 'Subterfuge', 'Vigilance'],
+      Compétences: ['Animaux', 'Armes à feu', 'Artisanat', 'Conduite', 'Étiquette', 'Furtivité', 'Larcin', 'Mêlée', 'Représentation', 'Survie'],
+      Connaissances: ['Droit', 'Érudition', 'Finances', 'Informatique', 'Investigation', 'Médecine', 'Occultisme', 'Politique', 'Sciences', 'Technologie'] },
+    historiques: ['Alliés', 'Contacts', 'Domaine', 'Génération', 'Identité alternative', 'Influence', 'Main Noire', 'Mentor', 'Renommée', 'Ressources', 'Rituels', 'Servants', 'Statut', 'Troupeau'],
+    coutBonus: { ...E.regles[3].coutBonus, u: 2 } };
+
   E.predateurs = [
     { id: 'chat', nom: 'Chat de gouttière', txt: "Prend de force, dans la rue.", spe: ['Intimidation (agression)', 'Bagarre (empoignade)'], disc: ['celerite', 'puissance'], hum: -1, plus: ['Contacts criminels 3'] },
     { id: 'biberonneur', nom: 'Biberonneur', txt: "Se nourrit de poches de sang volées ou achetées.", spe: ['Larcin (crochetage)', 'Expérience de la rue (marché noir)'], disc: ['occultation', 'thaumaturgie'], restr: { thaumaturgie: ['tremere', 'assamite'] }, hum: 0, plus: ['Estomac de fer 3', 'Ennemi 2'] , interdit: ['ventrue']},

@@ -83,14 +83,15 @@
   /* ---- Règles de dés, partagées avec la fiche ---- */
   const d10 = () => 1 + Math.floor(Math.random() * 10);
   E.lancer = (n, soif = 0) => Array.from({ length: n }, (_, i) => ({ v: d10(), soif: i < soif }));
-  // 1re et 3e éditions
-  E.lireClassique = (des, diff, ed) => {
-    const ok = des.filter((d) => d.v >= diff || d.v === 10).length;
+  // 1re, 3e et V20
+  E.lireClassique = (des, diff, ed, special) => {
+    // V20 : avec une spécialité, un 10 compte pour deux succès
+    const ok = des.filter((d) => d.v >= diff || d.v === 10).length + (ed === 20 && special ? des.filter((d) => d.v === 10).length : 0);
     const uns = des.filter((d) => d.v === 1).length;
     const net = ok - uns;
-    // 1re : il suffit qu'il reste un 1. 3e : aucun succès au départ.
-    const critique = ed === 3 ? ok === 0 && uns > 0 : net < 0;
-    const mots = ed === 3 ? ['marginale', 'modérée', 'complète', 'exceptionnelle', 'phénoménale'] : ['marginale', 'mitigée', 'complète', 'exceptionnelle', 'phénoménale'];
+    // 1re : il suffit qu'il reste un 1. Ensuite : aucun succès au départ.
+    const critique = ed !== 1 ? ok === 0 && uns > 0 : net < 0;
+    const mots = ed !== 1 ? ['marginale', 'modérée', 'complète', 'exceptionnelle', 'phénoménale'] : ['marginale', 'mitigée', 'complète', 'exceptionnelle', 'phénoménale'];
     if (critique) return { net: 0, titre: 'Échec critique', detail: `${ok} succès, ${uns} dé${uns > 1 ? 's' : ''} à 1.` };
     if (net <= 0) return { net: 0, titre: 'Échec', detail: uns ? `${ok} succès, annulé${ok > 1 ? 's' : ''} par ${uns} dé${uns > 1 ? 's' : ''} à 1.` : 'Aucun dé n\'atteint la difficulté.' };
     return { net, titre: `Réussite ${mots[Math.min(net, 5) - 1]}`, detail: `${net} succès${uns ? ` (${ok} moins ${uns} dé${uns > 1 ? 's' : ''} à 1)` : ''}.` };
@@ -137,7 +138,7 @@
       const v5 = E.ed() === 5;
       const diff = v5 ? val('diff5', 1, 10) : val('diff', 2, 10);
       tapis.innerHTML = E.htmlDes(des, diff, v5, relancable);
-      const r = v5 ? E.lireV5(des, diff) : E.lireClassique(des, diff, E.ed());
+      const r = v5 ? E.lireV5(des, diff) : E.lireClassique(des, diff, E.ed(), spec);
       sortie.innerHTML = `<div class="verdict">${r.titre}</div><p>${r.detail}</p>`;
       relance.hidden = !relancable;
       relance.disabled = !des.some((d) => d.choisi);
@@ -147,9 +148,9 @@
       const v5 = E.ed() === 5;
       const n = val('pool', 1, 30);
       des = E.lancer(n, v5 ? Math.min(n, val('soif', 0, 5)) : 0);
-      spec = E.ed() === 3 && f('spec').checked;
+      spec = [3, 20].includes(E.ed()) && f('spec').checked;
       // Spécialité (3e édition) : chaque 10 offre un dé de plus
-      if (spec) for (let i = 0; i < des.length && des.length < 60; i++) if (des[i].v === 10) des.push(...E.lancer(1));
+      if (spec && E.ed() === 3) for (let i = 0; i < des.length && des.length < 60; i++) if (des[i].v === 10) des.push(...E.lancer(1));
       relancable = v5;
       montrer();
     });

@@ -35,7 +35,7 @@
 
   // Un fichier importé vient de l'extérieur : on ne garde que ce que l'on connaît
   const nettoyer = (o) => {
-    if (!o || typeof o !== 'object' || ![1, 3, 5].includes(o.ed)) return null;
+    if (!o || typeof o !== 'object' || !E.EDITIONS[o.ed]) return null;
     const p = neuf(o.ed);
     ['nom', 'joueur', 'chronique', 'concept', 'pere', 'refuge', 'nature', 'attitude', 'but', 'apparence', 'notes', 'convictions', 'attaches', 'specialites'].forEach((k) => { if (typeof o[k] === 'string') p[k] = o[k].slice(0, 4000); });
     if (typeof o.uid === 'string' && /^[a-z0-9]{4,30}$/.test(o.uid)) p.uid = o.uid;
@@ -341,7 +341,7 @@
         const tous = Object.values(r.capacites).flat(), q = r.reparts[p.repart].q;
         return `<h2>Compétences</h2><div class="cc-champs">${choix('repart', 'Répartition', Object.entries(r.reparts).map(([k, x]) => [k, x.nom]))}${champ('specialites', 'Spécialités', null, 'Une de votre choix, plus une en Artisanat, Érudition, Représentation et Sciences si vous les avez.')}</div>${compteurs(tous, 'c:', q)}<div class="cc-g3">${groupesC(p).map(([g, n]) => bloc(g, '', n.map((x) => rang('c:' + x, 'b', { max: 4 })).join(''))).join('')}</div>`;
       }
-      return `<h2>Capacités</h2><p>13, 9 et 5 points selon vos priorités. Rien au-dessus de 3 pour l'instant. Vous pourrez aller plus haut avec les points de bonus.</p><div class="cc-g3">${groupesC(p).map(([g, n], i) => bloc(g, prio('prioC', i, r.ptsCap) + reste(r.ptsCap[p.prioC[i]] - sommeG(p, 'c:', n)), n.map((x) => rang('c:' + x, 'b', { max: 3 })).join(''))).join('')}</div>${p.ed === 3 ? `<div class="cc-champs">${champ('specialites', 'Spécialités', null, 'Une par trait à 4 ou plus.')}</div>` : ''}`;
+      return `<h2>Capacités</h2><p>13, 9 et 5 points selon vos priorités. Rien au-dessus de 3 pour l'instant. Vous pourrez aller plus haut avec les points de bonus.</p><div class="cc-g3">${groupesC(p).map(([g, n], i) => bloc(g, prio('prioC', i, r.ptsCap) + reste(r.ptsCap[p.prioC[i]] - sommeG(p, 'c:', n)), n.map((x) => rang('c:' + x, 'b', { max: 3 })).join(''))).join('')}</div>${p.ed !== 1 ? `<div class="cc-champs">${champ('specialites', 'Spécialités', null, 'Une par trait à 4 ou plus.')}</div>` : ''}`;
     },
 
     disciplines: () => {
@@ -360,7 +360,7 @@
       const r = R(p), c = r.coutBonus, m = bonusTotal(p) - bonusPris(p);
       const ds = p.clan ? discOuvertes(p) : [];
       return `<h2>Points de bonus</h2><p>${r.bonus} points à placer où vous voulez, sans les limites des étapes précédentes. Ceux que vous ajoutez ici ont un cœur clair.</p><p class="barre">${reste(m)}<label>Défauts joués à table<select data-choix="defauts" id="s-defauts">${Array.from({ length: r.maxDefauts + 1 }, (_, i) => `<option value="${i}" ${p.defauts === i ? 'selected' : ''}>${i ? `+${i} point${i > 1 ? 's' : ''}` : 'aucun'}</option>`).join('')}</select></label></p>
-      <div class="cc-g3">${groupesA(p).map(([g, n]) => bloc(g, `<span class="cout">${c.a} par point</span>`, n.map((x) => rang('a:' + x, 'f', { bloque: laid(p, 'a:' + x) })).join(''))).join('')}${groupesC(p).map(([g, n]) => bloc(g, `<span class="cout">${c.c} par point</span>`, n.map((x) => rang('c:' + x, 'f')).join(''))).join('')}${bloc('Disciplines', `<span class="cout">${c.d} par point</span>`, ds.map((d) => rang('d:' + d, 'f')).join('') || '<p>Choisissez un clan.</p>')}${bloc('Historiques', `<span class="cout">${c.h} par point</span>`, r.historiques.map((h) => rang('h:' + h, 'f')).join(''))}${bloc('Vertus et le reste', `<span class="cout">Vertu ${c.v}, reste ${c.w}</span>`, r.vertus.map((v) => rang('v:' + v, 'f')).join('') + rang('w', 'f') + rang('u', 'f'))}</div>`;
+      <div class="cc-g3">${groupesA(p).map(([g, n]) => bloc(g, `<span class="cout">${c.a} par point</span>`, n.map((x) => rang('a:' + x, 'f', { bloque: laid(p, 'a:' + x) })).join(''))).join('')}${groupesC(p).map(([g, n]) => bloc(g, `<span class="cout">${c.c} par point</span>`, n.map((x) => rang('c:' + x, 'f')).join(''))).join('')}${bloc('Disciplines', `<span class="cout">${c.d} par point</span>`, ds.map((d) => rang('d:' + d, 'f')).join('') || '<p>Choisissez un clan.</p>')}${bloc('Historiques', `<span class="cout">${c.h} par point</span>`, r.historiques.map((h) => rang('h:' + h, 'f')).join(''))}${bloc('Vertus et le reste', `<span class="cout">${c.u === c.w ? `Vertu ${c.v}, reste ${c.w}` : `Vertu ${c.v}, Humanité ${c.u}, Volonté ${c.w}`}</span>`, r.vertus.map((v) => rang('v:' + v, 'f')).join('') + rang('w', 'f') + rang('u', 'f'))}</div>`;
     },
 
     avantages: () => {

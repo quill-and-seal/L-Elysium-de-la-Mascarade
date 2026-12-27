@@ -8,20 +8,20 @@
   const E = window.ELYSIUM;
 
   /* ------------------------------------------------ Générations
-     1re et 3e : [trait maximal, réserve de sang, points par tour]
+     1re, 3e et V20 : [trait maximal, réserve de sang, points par tour]
      V5 : [Puissance du sang minimale, maximale] */
   const anciennes = (septieme) => ({ 4: [9, 50, 10], 5: [8, 40, 8], 6: [7, 30, 6], 7: [6, 20, septieme], 8: [5, 15, 3], 9: [5, 14, 2], 10: [5, 13, 1], 11: [5, 12, 1], 12: [5, 11, 1], 13: [5, 10, 1] });
   E.generations = {
-    1: anciennes(5), 3: anciennes(4),
+    1: anciennes(5), 3: anciennes(4), 20: anciennes(4),
     5: { 4: [5, 10], 5: [4, 9], 6: [3, 8], 7: [3, 7], 8: [2, 6], 9: [2, 5], 10: [1, 4], 11: [1, 4], 12: [1, 3], 13: [1, 3], 14: [0, 0] },
   };
   // Générations que le créateur n'atteint pas seul : le Conteur doit les accorder
-  E.generationsAccordees = { 1: [7, 6, 5, 4], 3: [7, 6, 5, 4], 5: [9, 8, 7, 6, 5, 4] };
+  E.generationsAccordees = { 1: [7, 6, 5, 4], 3: [7, 6, 5, 4], 20: [7, 6, 5, 4], 5: [9, 8, 7, 6, 5, 4] };
   // Ce que le MJ peut choisir comme génération la plus basse, et la valeur proposée d'abord
   E.generationsPermises = {
-    1: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4], 3: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4], 5: [12, 10, 9, 8, 7, 6, 5, 4],
+    1: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4], 3: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4], 20: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4], 5: [12, 10, 9, 8, 7, 6, 5, 4],
   };
-  E.generationCourante = { 1: 8, 3: 8, 5: 10 };
+  E.generationCourante = { 1: 8, 3: 8, 20: 8, 5: 10 };
 
   /* ------------------------------------------------ Livres et codes
      L'ordre de ces deux listes fait partie du code : ajouter à la fin, ne rien déplacer. */
@@ -40,12 +40,13 @@
       { nom: 'Compagnon', clans: ['ravnos', 'salubrien', 'tzimisce'] },
       { nom: 'Le Guide du joueur', clans: ['assamite', 'giovanni', 'lasombra', 'ravnos', 'seth', 'salubrien', 'tzimisce'] }],
   };
+  E.livres[20] = E.livres[3];
   const ORDRE = ['assamite', 'brujah', 'gangrel', 'giovanni', 'lasombra', 'malkavien', 'nosferatu', 'ravnos', 'salubrien', 'seth', 'toreador', 'tremere', 'tzimisce', 'ventrue', 'caitiff', 'sangclair'];
 
   /* Huit signes : 35 bits (version 2, édition 2, génération 4, livres 8, clans 19), puis un signe de contrôle.
      Avec une année ou un lieu, quatre signes de plus avant le contrôle (lieu 8 bits, année 12), donc douze.
      L'alphabet évite I, L, O et U, faciles à confondre quand on dicte le code. */
-  const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', VERSION = 1, EDS = [1, 3, 5];
+  const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', VERSION = 1, EDS = [1, 3, 5, 20], AFFICHEES = [1, 3, 20, 5];
   const bits = (n, taille) => n.toString(2).padStart(taille, '0');
   const drapeaux = (liste, taille) => Array.from({ length: taille }, (_, i) => (liste[i] ? '1' : '0')).join('');
   const controle = (l) => l.reduce((s, n, i) => s + n * (2 * i + 1), 7) % 32;
@@ -111,7 +112,7 @@
     const ouverts = E.clansDesLivres(ed, livres);
     zone.innerHTML = `
       <section class="bloc"><h2>Vos règles</h2>
-        <fieldset class="tm"><legend>Édition</legend><div class="tm-choix">${EDS.map((e) => `<button type="button" id="tm-e${e}" class="puce" aria-pressed="${e === ed}" data-choix-ed="${e}">${E.EDITIONS[e].nom}</button>`).join('')}</div></fieldset>
+        <fieldset class="tm"><legend>Édition</legend><div class="tm-choix">${AFFICHEES.map((e) => `<button type="button" id="tm-e${e}" class="puce" aria-pressed="${e === ed}" data-choix-ed="${e}">${E.EDITIONS[e].nom}</button>`).join('')}</div></fieldset>
         <fieldset class="tm"><legend>Livres autorisés</legend><div class="tm-livres">${E.livres[ed].map((l, i) => `<label><input type="checkbox" id="tm-l${i}" data-livre="${i}" ${livres.includes(i) ? 'checked' : ''} ${i ? '' : 'disabled'}><span><b>${l.nom}</b><small>${i ? l.clans.map((id) => E.clan[id].nom[ed]).join(', ') : `Toujours inclus, ${l.clans.length} choix de clan`}</small></span></label>`).join('')}</div></fieldset>
         <fieldset class="tm"><legend>Clans autorisés</legend><div class="tm-choix">${ouverts.map((id) => `<button type="button" id="tm-c-${id}" class="puce" aria-pressed="${clans.includes(id)}" data-clan="${id}">${E.embleme(E.clan[id].signe)}${E.clan[id].nom[ed]}</button>`).join('')}</div>
           <p class="tm-tous"><button type="button" class="btn sec" id="tm-tous" data-tous="1">Tout autoriser</button><button type="button" class="btn sec" id="tm-aucun" data-tous="0">Tout retirer</button></p></fieldset>
