@@ -8,6 +8,7 @@ Site statique, sans étape de construction : ouvrez `index.html` dans un navigat
 - `assets/donnees.js` : clans, disciplines, traits et coûts. Une correction ici met à jour les pages Clans et Disciplines et le créateur.
 - `assets/createur.js`, `assets/createur.css` : créateur, expérience et fiche.
 - `assets/app.js`, `assets/style.css` : choix d'édition, filtres, lanceur de dés, habillage.
+- `outils/versions.py` : à lancer après chaque modification d'un fichier de `assets/` (`python3 outils/versions.py`). Il met à jour les numéros `?v=` pour que les navigateurs ne gardent pas une ancienne version. La publication le relance par sécurité.
 - `.github/workflows/pages.yml` : publie le site sur GitHub Pages à chaque push sur `main`. Dans les réglages du dépôt, la source de Pages doit être « GitHub Actions ».
 
 Site de fan non officiel. Vampire : La Mascarade et le Monde des Ténèbres sont des marques de Paradox Interactive AB. Polices sous licence SIL OFL, html-to-image sous licence MIT (voir les fichiers `LICENCE-*`).
