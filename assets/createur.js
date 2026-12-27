@@ -384,7 +384,7 @@
 
     fiche: () => {
       const m = etapes(p).flatMap(([, , f]) => f().filter(Boolean));
-      return `<div class="cc-actions sans-impression"><button type="button" class="btn" data-act="imprimer">Imprimer ou enregistrer en PDF</button><button type="button" class="btn sec" data-act="png">Image PNG</button><button type="button" class="btn sec" data-act="json">Fichier de sauvegarde</button></div>${m.length ? `<p class="note sans-impression">Il manque encore : ${m.join(', ')}.</p>` : ''}<p class="sans-impression">En jeu, touchez les cases de sang, de Soif, de Volonté et de Santé pour les cocher.</p>${fiche()}`;
+      return `<div class="cc-actions sans-impression"><button type="button" class="btn" data-act="imprimer">Imprimer ou enregistrer en PDF</button><button type="button" class="btn sec" data-act="png">Image PNG</button><button type="button" class="btn sec" data-act="json">Fichier de sauvegarde</button><button type="button" class="btn sec" data-act="foundry">Foundry VTT</button></div>${E.aideFoundry(p.ed, 'vampire')}${m.length ? `<p class="note sans-impression">Il manque encore : ${m.join(', ')}.</p>` : ''}<p class="sans-impression">En jeu, touchez les cases de sang, de Soif, de Volonté et de Santé pour les cocher.</p>${fiche()}`;
     },
   };
   const effetDates = () => { const d = dates(p); return [d.age !== null && `Corps de ${ans(d.age)}`, d.nonVie !== null && `${ans(d.nonVie)} de non-vie`].filter(Boolean).join(', ') || "L'âge du corps et les années de non-vie se calculent ici."; };
@@ -525,6 +525,21 @@
   /* ------------------------------------------------ Exports */
   const fichier = (nom, href) => { const a = document.createElement('a'); a.href = href; a.download = nom; document.body.append(a); a.click(); a.remove(); };
   const nomFichier = () => E.norm(p.nom || 'vampire').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'vampire';
+  const enFichier = (o, nom) => { const u = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); fichier(nom, u); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  // Description neutre du personnage, que foundry.js traduit pour le système voulu
+  function pourFoundry(p) {
+    const v5 = p.ed === 5, pr = v5 && p.clan !== 'sangclair' ? pred(p) : null, { a, n, e, age, nonVie } = dates(p), j = p.jeu, spe = pr?.spe[p.predSpe];
+    return E.foundry({
+      ed: p.ed, type: 'vampire', pnj: false, nom: p.nom, clan: p.clan, gen: numGen(p), v: (k) => val(p, k), pouvoirs: p.pouvoirs, predateur: pr,
+      specialites: [p.specialites, spe].filter(Boolean).join(', '),
+      sante: j.sante, volontes: j.volontes, volonte: j.volonte, sang: j.sang ?? p.sang0, soif: j.soif, souillures: j.souillures,
+      humanite: humanite(p), volonteMax: volonte(p), santeMax: sante(p), xp: [xpTotal(p) - xpPris(p), xpTotal(p)],
+      champs: { concept: p.concept, chronique: p.chronique, sire: p.pere, nature: p.nature, attitude: p.attitude, but: p.but, apparence: p.apparence, convictions: p.convictions, attaches: p.attaches, naissance: n ? String(n) : '', etreinte: e ? String(e) : '', ageCorps: age === null ? '' : String(age), ageReel: a && n && a >= n ? String(a - n) : '' },
+      textes: [['Histoire et notes', p.notes]],
+      notes: [['Joueur', p.joueur], ['Chronique', v5 ? '' : p.chronique], ['Ambition', v5 ? '' : p.but], ['Refuge', p.refuge], ['Campagne', [E.lieu(lieu(p))?.nom, a].filter(Boolean).join(', ')], ['Étreinte', v5 ? '' : [e, nonVie !== null && `${ans(nonVie)} de non-vie`].filter(Boolean).join(', ')], ['Expérience', v5 ? '' : `${xpTotal(p) - xpPris(p)} à dépenser sur ${xpTotal(p)}`]],
+      meneur: [],
+    });
+  }
   async function enImage(b) {
     const f = document.getElementById('fiche');
     b.disabled = true; b.textContent = 'Préparation…';
@@ -564,7 +579,8 @@
     'ote-gain': (b) => { p.gains.splice(+b.dataset.i, 1); maj(); },
     imprimer: () => { const t = document.title; document.title = nomFichier(); window.print(); document.title = t; },
     png: (b) => enImage(b),
-    json: () => { const u = URL.createObjectURL(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' })); fichier(`${nomFichier()}.json`, u); setTimeout(() => URL.revokeObjectURL(u), 4000); },
+    json: () => enFichier(p, `${nomFichier()}.json`),
+    foundry: () => enFichier(pourFoundry(p), `${nomFichier()}-foundry.json`),
     soif: (b) => compteur('soif', +b.dataset.n, 1), sangj: (b) => compteur('sang', +b.dataset.n, p.sang0), volonte: (b) => compteur('volonte', +b.dataset.n, volonte(p)), souillure: (b) => compteur('souillures', +b.dataset.n, 0),
     sante: (b) => cocher('sante', +b.dataset.n), volontes: (b) => cocher('volontes', +b.dataset.n),
   };
@@ -627,5 +643,5 @@
   const ht = /^#table=([\w-]+)$/.exec(location.hash);
   if (ht) { history.replaceState(null, '', location.pathname + location.search); rejoindre(ht[1]); } else rendre();
   // Pour les tests depuis la console
-  E.createur = { etat: () => p, manques: () => etapes(p).flatMap(([, , f]) => f().filter(Boolean)), val: (k) => val(p, k), bonus: () => [bonusPris(p), bonusTotal(p)] };
+  E.createur = { etat: () => p, manques: () => etapes(p).flatMap(([, , f]) => f().filter(Boolean)), val: (k) => val(p, k), bonus: () => [bonusPris(p), bonusTotal(p)], foundry: () => pourFoundry(p) };
 })();

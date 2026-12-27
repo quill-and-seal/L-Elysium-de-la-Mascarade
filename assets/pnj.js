@@ -152,7 +152,7 @@
         <div class="cc-champs">${long('apparence', 'Apparence')}${long('jouer', 'Comment jouer ce rôle', 'Une voix, un geste, une manie.')}${long('veut', 'Ce que cette personne veut')}${long('secret', 'Son secret')}${long('pouvoirs', 'Pouvoirs', v5 ? 'Ceux que vous choisissez dans ses disciplines.' : 'Rituels, pouvoirs d\'Ancien, objets.')}${long('notes', 'Notes')}</div>
       </section>
       <section class="bloc" id="la-fiche"><h2 class="sans-impression">La fiche</h2>
-        <div class="cc-actions sans-impression"><button type="button" class="btn" data-act="imprimer">Imprimer ou enregistrer en PDF</button><button type="button" class="btn sec" data-act="png">Image PNG</button><button type="button" class="btn sec" data-act="json">Fichier de sauvegarde</button><label class="pnj-joueurs"><input type="checkbox" id="n-joueurs" ${joueurs ? 'checked' : ''}>Version pour les joueurs, sans secret ni conseils</label></div>
+        <div class="cc-actions sans-impression"><button type="button" class="btn" data-act="imprimer">Imprimer ou enregistrer en PDF</button><button type="button" class="btn sec" data-act="png">Image PNG</button><button type="button" class="btn sec" data-act="json">Fichier de sauvegarde</button><button type="button" class="btn sec" data-act="foundry">Foundry VTT</button><label class="pnj-joueurs"><input type="checkbox" id="n-joueurs" ${joueurs ? 'checked' : ''}>Version pour les joueurs, sans secret ni conseils</label></div>${E.aideFoundry(p.ed, p.type)}
         <div id="pnj-sortie"></div></section>`;
     message = '';
     montrer();
@@ -172,6 +172,20 @@
   /* ------------------------------------------------ Exports */
   const fichier = (nom, href) => { const a = document.createElement('a'); a.href = href; a.download = nom; document.body.append(a); a.click(); a.remove(); };
   const nomFichier = () => `pnj-${E.norm(p.nom || 'sans nom').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+  const enFichier = (o, nom) => { const u = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); fichier(nom, u); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  // Description neutre du PNJ, que foundry.js traduit pour le système voulu
+  function pourFoundry() {
+    const v5 = p.ed === 5, prive = (t) => (joueurs ? '' : t);
+    return E.foundry({
+      ed: p.ed, type: p.type, pnj: true, nom: p.nom, clan: boit(p) ? p.clan : '', gen: p.gen, v: val, specialites: '',
+      sante: p.jeu.sante, volonte: p.jeu.volonte, sang: p.jeu.sang, soif: p.jeu.soif,
+      humanite: val('u'), volonteMax: volonte(), santeMax: val('a:Vigueur') + 3,
+      champs: { concept: p.role, chronique: '', sire: boit(p) ? p.sire : '', nature: p.nature, attitude: p.attitude, but: '', apparence: p.apparence, convictions: '', attaches: '', naissance: '', etreinte: boit(p) ? p.etreinte : '', ageCorps: '', ageReel: '' },
+      textes: [],
+      notes: [['Créature', boit(p) ? '' : TYPES[p.type]], ['Lieu', E.lieu(p.lieu)?.nom], ['Étreinte', v5 || !boit(p) ? '' : p.etreinte], ['Autres capacités', p.autres], ['Réserves utiles', p.reserves], ['Pouvoirs', p.pouvoirs]],
+      meneur: [['Comment jouer ce rôle', prive(p.jouer)], ['Ce que cette personne veut', prive(p.veut)], ['Son secret', prive(p.secret)], ['Notes', prive(p.notes)]],
+    });
+  }
   async function enImage(b) {
     const f = document.getElementById('fiche');
     b.disabled = true; b.textContent = 'Préparation…'; f.classList.add('export');
@@ -198,7 +212,8 @@
     sante: (b) => { const l = p.jeu.sante || [], i = +b.dataset.n; while (l.length <= i) l.push(0); l[i] = (l[i] + 1) % (p.ed === 5 ? 3 : 4); p.jeu.sante = l; sauver(); montrer(); },
     imprimer: () => { const t = document.title; document.title = nomFichier(); window.print(); document.title = t; },
     png: (b) => enImage(b),
-    json: () => { const u = URL.createObjectURL(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' })); fichier(`${nomFichier()}.json`, u); setTimeout(() => URL.revokeObjectURL(u), 4000); },
+    json: () => enFichier(p, `${nomFichier()}.json`),
+    foundry: () => enFichier(pourFoundry(), `${nomFichier()}-foundry.json`),
   };
   zone.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) actions[b.dataset.act]?.(b); });
   zone.addEventListener('input', (e) => {
@@ -222,5 +237,5 @@
   document.addEventListener('edition', (e) => { if (p.ed !== e.detail) ouvrir(e.detail); rendre(); });
   ouvrir(E.ed());
   rendre();
-  E.pnj = { etat: () => p, depuis, nettoyer, hasard };
+  E.pnj = { etat: () => p, depuis, nettoyer, hasard, foundry: pourFoundry };
 })();

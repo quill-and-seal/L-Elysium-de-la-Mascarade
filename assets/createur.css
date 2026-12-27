@@ -106,3 +106,4 @@
   .feuille { width: 210mm; height: 296.5mm; margin: 0; background: #fff; break-after: page; break-inside: avoid; } .feuille:last-child { break-after: auto; height: auto; min-height: 296.5mm; overflow: visible; break-inside: auto; }
   .f-tete { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .feuille > :not(.f-tete) { margin-inline: 11mm; } .f-tete { padding-inline: 11mm; }
 }
+.aide-foundry { margin: -4px 0 18px; } .aide-foundry summary { cursor: pointer; padding: 8px 0; } .aide-foundry ol { margin: 6px 0 10px; padding-left: 1.3em; } .aide-foundry li { margin: 4px 0; }
