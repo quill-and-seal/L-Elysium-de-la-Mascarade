@@ -7,7 +7,7 @@ Site statique, sans étape de construction : ouvrez `index.html` dans un navigat
 - `*.html` : une page par thème. L'attribut `data-for="1 3 5"` indique les éditions concernées par un passage.
 - `assets/donnees.js` : clans, disciplines, traits et coûts. Une correction ici met à jour les pages Clans et Disciplines et le créateur.
 - `assets/createur.js`, `assets/createur.css` : créateur, expérience et fiche.
-- `table.html`, `assets/table.js`, `assets/table.css` : codes de table du MJ, livres et générations. Le code contient les choix du MJ, rien n'est envoyé sur un serveur. L'ordre des listes `E.livres` et `ORDRE` fait partie du code : on ajoute à la fin, on ne déplace rien.
+- `table.html`, `assets/table.js`, `assets/table.css` : codes de table du MJ, livres, générations et année de campagne. Le code contient les choix du MJ, rien n'est envoyé sur un serveur. L'ordre des listes `E.livres` et `ORDRE` fait partie du code : on ajoute à la fin, on ne déplace rien.
 - `assets/app.js`, `assets/style.css` : choix d'édition, filtres, lanceur de dés, habillage.
 - `outils/versions.py` : à lancer après chaque modification d'un fichier de `assets/` (`python3 outils/versions.py`). Il met à jour les numéros `?v=` pour que les navigateurs ne gardent pas une ancienne version. La publication le relance par sécurité.
 - `.github/workflows/pages.yml` : publie le site sur GitHub Pages à chaque push sur `main`. Dans les réglages du dépôt, la source de Pages doit être « GitHub Actions ».

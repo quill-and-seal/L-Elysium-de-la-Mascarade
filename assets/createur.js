@@ -27,6 +27,7 @@
   const neuf = (ed) => ({
     v: 1, uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ed,
     nom: '', joueur: '', chronique: '', concept: '', pere: '', refuge: '', nature: '', attitude: '', but: '', apparence: '', notes: '', convictions: '', attaches: '', specialites: '',
+    annee: '', naissance: '', etreinte: '',
     table: tableActive(ed), gen: 0, clan: '', pred: '', predDisc: '', predSpe: 0, age: 'nouveaune', repart: 'equilibre',
     prioA: [0, 1, 2], prioC: [0, 1, 2], defauts: 0, sang0: 10,
     b: {}, f: {}, x: [], gains: [], pouvoirs: {}, jeu: {},
@@ -38,6 +39,7 @@
     const p = neuf(o.ed);
     ['nom', 'joueur', 'chronique', 'concept', 'pere', 'refuge', 'nature', 'attitude', 'but', 'apparence', 'notes', 'convictions', 'attaches', 'specialites'].forEach((k) => { if (typeof o[k] === 'string') p[k] = o[k].slice(0, 4000); });
     if (typeof o.uid === 'string' && /^[a-z0-9]{4,30}$/.test(o.uid)) p.uid = o.uid;
+    ['annee', 'naissance', 'etreinte'].forEach((k) => { p[k] = String(E.annee(o[k]) || ''); });
     const t = o.table ? E.lireTable(o.table) : null;
     p.table = t?.ed === o.ed ? t.code : '';
     if (E.generationsAccordees[o.ed].includes(+o.gen)) p.gen = +o.gen;
@@ -102,6 +104,20 @@
     const disc = E.disciplines.some((d) => d.nom[p.ed] && val(p, 'd:' + d.id) > 0 && !t.disc.has(d.id));
     return [p.clan && !t.clans.includes(p.clan) && 'un clan autorisé à votre table', !genOk && `une génération autorisée (${t.gen}e au plus bas)`, disc && 'des disciplines autorisées à votre table'];
   };
+  /* Dates : l'année de la table l'emporte sur celle du personnage */
+  const annee = (p) => table(p)?.annee || E.annee(p.annee);
+  const dates = (p) => {
+    const a = annee(p), n = E.annee(p.naissance), e = E.annee(p.etreinte);
+    return { a, n, e, age: n && e && e >= n ? e - n : null, nonVie: a && e && a >= e ? a - e : null };
+  };
+  const ans = (n) => `${n} an${n > 1 ? 's' : ''}`;
+  const datesFausses = (p) => {
+    const { a, n, e } = dates(p);
+    return [['annee', "l'année de la campagne"], ['naissance', "l'année de naissance"], ['etreinte', "l'année de l'Étreinte"]].filter(([k]) => !(k === 'annee' && table(p)?.annee) && p[k].trim() && !E.annee(p[k])).map(([, t]) => `${t} en chiffres, de 1 à 2999`)
+      .concat([n && e && e < n && "une Étreinte après la naissance", a && e && e > a && 'une Étreinte avant la campagne', a && n && !e && n > a && 'une naissance avant la campagne']);
+  };
+  // Capacités peu crédibles avant une certaine année : signalées, jamais interdites
+  const APPARITION = { 'c:Armes à feu': 1400, 'c:Conduite': 1890, 'c:Informatique': 1950, 'c:Technologie': 1850 };
   const xn = (p, k) => p.x.reduce((s, a) => s + (a.k === k ? 1 : 0), 0);
   const creation = (p, k) => depart(p, k) + (p.b[k] || 0) + (p.f[k] || 0);
   const val = (p, k) => creation(p, k) + xn(p, k);
@@ -173,7 +189,7 @@
         ['disciplines', 'Avantages', () => [[r.ptsDisc - somme(p.b, 'd:'), 'de disciplines'], [r.ptsHist - somme(p.b, 'h:'), "d'Historique"], [r.ptsVertus - somme(p.b, 'v:'), 'de Vertus']].map(([n, t]) => n > 0 && `${n} point${n > 1 ? 's' : ''} ${t}`)],
         ['bonus', 'Points de bonus', () => { const m = bonusTotal(p) - bonusPris(p); return [m > 0 && `${m} point${m > 1 ? 's' : ''} de bonus`]; }]);
     }
-    L.push(['identite', 'Identité', () => [!p.nom.trim() && 'un nom']], ['evolution', 'Expérience', () => []], ['fiche', 'Fiche', () => []]);
+    L.push(['identite', 'Identité', () => [!p.nom.trim() && 'un nom', ...datesFausses(p)]], ['evolution', 'Expérience', () => []], ['fiche', 'Fiche', () => []]);
     return L;
   };
   const L5 = (p) => E.disciplines.filter((d) => d.nom[p.ed] && val(p, 'd:' + d.id) > 0).map((d) => d.id);
@@ -261,6 +277,7 @@
   const rang = (k, mode, opts = {}) => {
     const v = mode === 'x' ? val(p, k) : mode === 'f' ? creation(p, k) : creation(p, k) - (p.f[k] || 0);
     if (k === 'h:Génération') opts = { ...opts, bloque: !maxiHistGen(p), note: p.gen ? `${p.gen}e accordée par le Conteur` : maxiHistGen(p) < 5 ? `Limite de la table : ${maxiHistGen(p)}` : '' };
+    if (APPARITION[k] && annee(p) && annee(p) < APPARITION[k]) opts = { ...opts, note: `Anachronique en ${annee(p)}` };
     const m = opts.max || maxi(k), nom = opts.nom || nomTrait(p, k);
     const fixe = mode === 'f' ? depart(p, k) + (p.b[k] || 0) : 0;
     const boutons = Array.from({ length: m }, (_, i) => `<button type="button" class="pt${i < v ? ' p' : ''}${mode === 'f' && i >= fixe && i < v ? ' plus' : ''}" data-act="point" data-k="${esc(k)}" data-n="${i + 1}" data-mode="${mode}" aria-label="${esc(nom)} : ${i + 1}" ${opts.bloque ? 'disabled' : ''}></button>`).join('');
@@ -349,7 +366,7 @@
       return `<h2>Avantages et Handicaps</h2>${pr ? `<p class="note">En plus, grâce à votre style de prédation : ${pr.plus.join(', ')}.</p>` : ''}<div class="cc-g2">${bloc('Avantages', reste(ptsAtouts(p) - somme(p.b, 't:')), r.atouts.map(([n, m]) => rang('t:' + n, 'b', { max: m })).join(''))}${bloc('Handicaps', reste(ptsHandi(p) - somme(p.b, 'k:')), r.handicaps.map(([n, m]) => rang('k:' + n, 'b', { max: m })).join(''))}</div>`;
     },
 
-    identite: () => `<h2>Identité</h2><div class="cc-champs">${champ('nom', 'Nom du personnage')}${champ('joueur', 'Nom du joueur ou de la joueuse')}${champ('chronique', 'Chronique')}${champ('pere', 'Père ou Mère vampirique')}${champ('refuge', 'Refuge')}${champ('but', 'Ambition')}</div><p><button type="button" class="btn sec" data-act="nom">Proposer un nom</button></p><div class="cc-g2">${p.ed === 5 ? zoneTexte('convictions', 'Convictions', 'Une à trois règles que le personnage refuse d\'enfreindre.') + zoneTexte('attaches', 'Attaches', 'Le mortel qui incarne chaque Conviction.') : ''}${zoneTexte('apparence', 'Apparence et manières')}${zoneTexte('notes', 'Histoire et notes')}</div>`,
+    identite: () => `<h2>Identité</h2><div class="cc-champs">${champ('nom', 'Nom du personnage')}${champ('joueur', 'Nom du joueur ou de la joueuse')}${champ('chronique', 'Chronique')}${champ('pere', 'Père ou Mère vampirique')}${champ('refuge', 'Refuge')}${champ('but', 'Ambition')}</div><p><button type="button" class="btn sec" data-act="nom">Proposer un nom</button></p>${blocDates()}<div class="cc-g2">${p.ed === 5 ? zoneTexte('convictions', 'Convictions', 'Une à trois règles que le personnage refuse d\'enfreindre.') + zoneTexte('attaches', 'Attaches', 'Le mortel qui incarne chaque Conviction.') : ''}${zoneTexte('apparence', 'Apparence et manières')}${zoneTexte('notes', 'Histoire et notes')}</div>`,
 
     evolution: () => {
       const solde = xpTotal(p) - xpPris(p);
@@ -367,6 +384,12 @@
       const m = etapes(p).flatMap(([, , f]) => f().filter(Boolean));
       return `<div class="cc-actions sans-impression"><button type="button" class="btn" data-act="imprimer">Imprimer ou enregistrer en PDF</button><button type="button" class="btn sec" data-act="png">Image PNG</button><button type="button" class="btn sec" data-act="json">Fichier de sauvegarde</button></div>${m.length ? `<p class="note sans-impression">Il manque encore : ${m.join(', ')}.</p>` : ''}<p class="sans-impression">En jeu, touchez les cases de sang, de Soif, de Volonté et de Santé pour les cocher.</p>${fiche()}`;
     },
+  };
+  const effetDates = () => { const d = dates(p); return [d.age !== null && `Corps de ${ans(d.age)}`, d.nonVie !== null && `${ans(d.nonVie)} de non-vie`].filter(Boolean).join(', ') || "L'âge du corps et les années de non-vie se calculent ici."; };
+  const blocDates = () => {
+    const an = table(p)?.annee;
+    const nombre = (k, titre) => `<label class="champ">${titre}<input type="text" inputmode="numeric" maxlength="4" id="f-${k}" data-champ="${k}" value="${esc(p[k])}" autocomplete="off"></label>`;
+    return `<h3>Dates</h3><div class="cc-champs">${an ? `<label class="champ">Année de la campagne<input type="text" value="${an}" disabled><small>Fixée par votre table.</small></label>` : nombre('annee', 'Année de la campagne')}${nombre('naissance', 'Année de naissance')}${nombre('etreinte', "Année de l'Étreinte")}</div><p id="effet-dates" role="status">${effetDates()}</p>`;
   };
   const blocTable = () => {
     const code = tableActive(p.ed), t = code ? E.lireTable(code) : null;
@@ -391,7 +414,7 @@
   const ligneF = (nom, k) => { const v = val(p, k), m = Math.max(5, v); return `<div class="lf${v ? '' : ' zero'}"><span>${esc(nom)}</span>${points(v, m)}</div>`; };
   function fiche() {
     const r = R(p), c = E.clan[p.clan], v5 = p.ed === 5, j = p.jeu, pr = v5 && p.clan !== 'sangclair' && pred(p);
-    const id = [['Joueur', p.joueur], ['Chronique', p.chronique], ['Concept', p.concept], ...(v5 ? [['Prédateur', pr?.nom], ['Ambition', p.but]] : [['Nature', p.nature], ['Attitude', p.attitude]]), ['Génération', generation(p).replace(' génération', '')], ['Père ou Mère', p.pere], ['Refuge', p.refuge]];
+    const id = [['Joueur', p.joueur], ['Chronique', p.chronique], ['Concept', p.concept], ...(v5 ? [['Prédateur', pr?.nom], ['Ambition', p.but]] : [['Nature', p.nature], ['Attitude', p.attitude]]), ['Génération', generation(p).replace(' génération', '')], ['Père ou Mère', p.pere], ['Refuge', p.refuge], ['Campagne', dates(p).a], ['Étreinte', dates(p).e && `${dates(p).e}${dates(p).age !== null ? `, à ${ans(dates(p).age)}` : ''}`], ['Non-vie', dates(p).nonVie !== null && ans(dates(p).nonVie)]];
     const groupe = (gs, pre) => `<div class="f3">${gs.map(([g, n]) => `<div><h4>${g}</h4>${n.map((x) => ligneF(x, pre + x)).join('')}</div>`).join('')}</div>`;
     const discs = L5(p);
     const listeT = (noms, pre) => noms.filter((n) => val(p, pre + n)).map((n) => ligneF(n, pre + n)).join('');
@@ -437,7 +460,7 @@
     if (haut) { const t = zone.getBoundingClientRect().top + window.scrollY - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--haut'), 10) || 64); if (window.scrollY > t) window.scrollTo(0, t); zone.querySelector('.cc-etapes [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); } else window.scrollTo(0, y);
     if (focus) zone.querySelector(focus)?.focus({ preventScroll: true });
   }
-  const resume = (c) => `${E.embleme(c?.signe)}<b class="nom">${esc(p.nom) || 'Sans nom'}</b><span>${c ? c.nom[p.ed] : 'Clan à choisir'}${p.concept ? `, ${esc(p.concept)}` : ''}</span><dl><div><dt>Génération</dt><dd>${generation(p).replace(' génération', '')}</dd></div><div><dt>Volonté</dt><dd>${volonte(p)}</dd></div><div><dt>Humanité</dt><dd>${humanite(p)}</dd></div>${p.ed === 5 ? `<div><dt>Santé</dt><dd>${sante(p)}</dd></div>` : `<div><dt>Sang</dt><dd>${p.sang0} sur ${reserve(p)}</dd></div>`}</dl>${manques(p, etape).length ? `<p>À cette étape, il reste : ${manques(p, etape).join(', ')}.</p>` : ''}`;
+  const resume = (c) => `${E.embleme(c?.signe)}<b class="nom">${esc(p.nom) || 'Sans nom'}</b><span>${c ? c.nom[p.ed] : 'Clan à choisir'}${p.concept ? `, ${esc(p.concept)}` : ''}</span><dl><div><dt>Génération</dt><dd>${generation(p).replace(' génération', '')}</dd></div>${annee(p) ? `<div><dt>Année</dt><dd>${annee(p)}</dd></div>` : ''}<div><dt>Volonté</dt><dd>${volonte(p)}</dd></div><div><dt>Humanité</dt><dd>${humanite(p)}</dd></div>${p.ed === 5 ? `<div><dt>Santé</dt><dd>${sante(p)}</dd></div>` : `<div><dt>Sang</dt><dd>${p.sang0} sur ${reserve(p)}</dd></div>`}</dl>${manques(p, etape).length ? `<p>À cette étape, il reste : ${manques(p, etape).join(', ')}.</p>` : ''}`;
   const maj = (haut) => { sauver(); rendre(haut); };
   const petitResume = () => { const a = zone.querySelector('.cc-cote'); if (a) a.innerHTML = resume(E.clan[p.clan]); };
 
@@ -545,7 +568,7 @@
   const cocher = (k, i) => { const l = p.jeu[k] || []; while (l.length <= i) l.push(0); l[i] = (l[i] + 1) % (p.ed === 5 ? 3 : 4); p.jeu[k] = l; maj(); };
 
   zone.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) actions[b.dataset.act]?.(b); });
-  zone.addEventListener('input', (e) => { const k = e.target.dataset.champ; if (k) { p[k] = e.target.value; sauver(); petitResume(); } });
+  zone.addEventListener('input', (e) => { const k = e.target.dataset.champ; if (k) { p[k] = e.target.value; sauver(); petitResume(); const d = document.getElementById('effet-dates'); if (d) d.textContent = effetDates(); } });
   zone.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset;
     if (d.choix) {

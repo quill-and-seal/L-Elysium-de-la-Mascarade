@@ -43,57 +43,72 @@
   const ORDRE = ['assamite', 'brujah', 'gangrel', 'giovanni', 'lasombra', 'malkavien', 'nosferatu', 'ravnos', 'salubrien', 'seth', 'toreador', 'tremere', 'tzimisce', 'ventrue', 'caitiff', 'sangclair'];
 
   /* Huit signes : 35 bits (version 2, édition 2, génération 4, livres 8, clans 19), puis un signe de contrôle.
+     Avec une année ou un lieu, quatre signes de plus avant le contrôle (lieu 8 bits, année 12), donc douze.
      L'alphabet évite I, L, O et U, faciles à confondre quand on dicte le code. */
   const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', VERSION = 1, EDS = [1, 3, 5];
   const bits = (n, taille) => n.toString(2).padStart(taille, '0');
   const drapeaux = (liste, taille) => Array.from({ length: taille }, (_, i) => (liste[i] ? '1' : '0')).join('');
   const controle = (l) => l.reduce((s, n, i) => s + n * (2 * i + 1), 7) % 32;
 
+  // Année de campagne : un entier de 1 à 2999, sinon 0
+  E.annee = (x) => (/^\s*\d{1,4}\s*$/.test(x) && +x >= 1 && +x <= 2999 ? +x : 0);
+  const grouper = (s) => s.match(/.{4}/g).join('-');
+
   // Clans que ces livres apportent, dans l'édition donnée
   E.clansDesLivres = (ed, livres) => E.clansDe(ed).map((c) => c.id).filter((id) => livres.some((i) => E.livres[ed][i]?.clans.includes(id)));
 
-  E.coderTable = ({ ed, livres, clans, gen }) => {
-    const b = bits(VERSION, 2) + bits(EDS.indexOf(ed), 2) + bits(gen, 4) + drapeaux(Array.from({ length: 8 }, (_, i) => livres.includes(i)), 8) + drapeaux(ORDRE.map((id) => clans.includes(id)), 19);
+  E.coderTable = ({ ed, livres, clans, gen, annee = 0, lieu = 0 }) => {
+    const b = bits(VERSION, 2) + bits(EDS.indexOf(ed), 2) + bits(gen, 4) + drapeaux(Array.from({ length: 8 }, (_, i) => livres.includes(i)), 8) + drapeaux(ORDRE.map((id) => clans.includes(id)), 19) + (annee || lieu ? bits(lieu, 8) + bits(annee, 12) : '');
     const l = b.match(/.{5}/g).map((x) => parseInt(x, 2));
-    const s = [...l, controle(l)].map((n) => ALPHABET[n]).join('');
-    return `${s.slice(0, 4)}-${s.slice(4)}`;
+    return grouper([...l, controle(l)].map((n) => ALPHABET[n]).join(''));
   };
 
   E.lireTable = (texte) => {
     const s = String(texte ?? '').toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '');
     const l = [...s].map((c) => ALPHABET.indexOf(c));
-    if (l.length !== 8 || l.includes(-1) || controle(l.slice(0, 7)) !== l[7]) return null;
-    const b = l.slice(0, 7).map((n) => bits(n, 5)).join('');
+    if (![8, 12].includes(l.length) || l.includes(-1) || controle(l.slice(0, -1)) !== l[l.length - 1]) return null;
+    const b = l.slice(0, -1).map((n) => bits(n, 5)).join('');
     const ed = EDS[parseInt(b.slice(2, 4), 2)];
     if (parseInt(b.slice(0, 2), 2) !== VERSION || !ed) return null;
     const gen = parseInt(b.slice(4, 8), 2);
+    const lieu = parseInt(b.slice(35, 43) || '0', 2), annee = parseInt(b.slice(43) || '0', 2);
+    if (annee > 2999) return null;
     const livres = [...b.slice(8, 16)].flatMap((x, i) => (x === '1' && E.livres[ed][i] ? [i] : []));
     const ouverts = E.clansDesLivres(ed, livres);
     const clans = ORDRE.filter((id, i) => b[16 + i] === '1' && ouverts.includes(id));
     if (!clans.length || !E.generationsPermises[ed].includes(gen)) return null;
     // Les disciplines suivent les livres, pas les clans : un Caitiff garde le choix
     const disc = new Set(['alchimie', ...ouverts.flatMap((id) => E.clan[id].d[ed] || [])]);
-    return { ed, gen, livres, clans, disc, code: `${s.slice(0, 4)}-${s.slice(4)}` };
+    return { ed, gen, livres, clans, annee, lieu, disc, code: grouper(s) };
   };
 
   E.resumeTable = (t) => {
     const tous = E.clansDesLivres(t.ed, t.livres);
     const noms = t.clans.map((id) => E.clan[id].nom[t.ed]).sort((a, b) => a.localeCompare(b, 'fr'));
-    return `<dl class="table-regles"><div><dt>Édition</dt><dd>${E.EDITIONS[t.ed].nom}</dd></div><div><dt>Livres</dt><dd>${t.livres.map((i) => E.livres[t.ed][i].nom).join(', ')}</dd></div><div><dt>Clans</dt><dd>${tous.length === t.clans.length ? 'Tous ceux de ces livres' : noms.join(', ')}</dd></div><div><dt>Génération</dt><dd>${t.gen}e au plus bas</dd></div></dl>`;
+    return `<dl class="table-regles"><div><dt>Édition</dt><dd>${E.EDITIONS[t.ed].nom}</dd></div><div><dt>Livres</dt><dd>${t.livres.map((i) => E.livres[t.ed][i].nom).join(', ')}</dd></div><div><dt>Clans</dt><dd>${tous.length === t.clans.length ? 'Tous ceux de ces livres' : noms.join(', ')}</dd></div><div><dt>Génération</dt><dd>${t.gen}e au plus bas</dd></div>${t.annee ? `<div><dt>Année</dt><dd>${t.annee}</dd></div>` : ''}</dl>`;
   };
 
   /* ------------------------------------------------ Page du MJ */
   const zone = document.getElementById('table-mj');
   if (!zone) return;
   const { esc } = E;
-  let ed, livres, clans, gen, avis = '';
+  let ed, livres, clans, gen, annee = '', avis = '';
   const base = (e) => { ed = e; livres = [0]; clans = E.clansDesLivres(ed, livres); gen = E.generationCourante[ed]; };
   const lien = (code) => new URL(`createur.html#table=${code}`, location.href).href;
+
+  // Séparé du reste pour ne pas déranger la saisie de l'année
+  function rendreCode() {
+    const an = E.annee(annee), faux = String(annee).trim() && !an;
+    const t = clans.length && !faux ? E.lireTable(E.coderTable({ ed, livres, clans, gen, annee: an })) : null;
+    document.getElementById('tm-sortie').innerHTML = t
+      ? `<div class="tm-code marbre"><output id="tm-code">${t.code}</output><div class="cc-boutons"><button type="button" class="btn" id="tm-copie" data-copie="${t.code}">Copier le code</button><button type="button" class="btn sec" id="tm-lien" data-copie="${esc(lien(t.code))}">Copier le lien</button></div></div><p role="status" class="tm-avis">${avis}</p><p>Le joueur entre ce code au départ du créateur de personnage. Avec le lien, il n'a rien à taper.</p>`
+      : `<p class="note" role="status">${faux ? "L'année doit être un nombre de 1 à 2999." : 'Autorisez au moins un clan pour obtenir un code.'}</p>`;
+    avis = '';
+  }
 
   function rendre() {
     const actif = document.activeElement?.id;
     const ouverts = E.clansDesLivres(ed, livres);
-    const t = clans.length ? E.lireTable(E.coderTable({ ed, livres, clans, gen })) : null;
     zone.innerHTML = `
       <section class="bloc"><h2>Vos règles</h2>
         <fieldset class="tm"><legend>Édition</legend><div class="tm-choix">${EDS.map((e) => `<button type="button" id="tm-e${e}" class="puce" aria-pressed="${e === ed}" data-choix-ed="${e}">${E.EDITIONS[e].nom}</button>`).join('')}</div></fieldset>
@@ -101,12 +116,11 @@
         <fieldset class="tm"><legend>Clans autorisés</legend><div class="tm-choix">${ouverts.map((id) => `<button type="button" id="tm-c-${id}" class="puce" aria-pressed="${clans.includes(id)}" data-clan="${id}">${E.embleme(E.clan[id].signe)}${E.clan[id].nom[ed]}</button>`).join('')}</div>
           <p class="tm-tous"><button type="button" class="btn sec" id="tm-tous" data-tous="1">Tout autoriser</button><button type="button" class="btn sec" id="tm-aucun" data-tous="0">Tout retirer</button></p></fieldset>
         <label class="tm-gen">Génération la plus basse<select id="tm-gen">${E.generationsPermises[ed].map((g) => `<option value="${g}" ${g === gen ? 'selected' : ''}>${g}e${g === E.generationCourante[ed] ? ', limite habituelle' : g < E.generationCourante[ed] ? ', Ancien' : ''}</option>`).join('')}</select></label>
+        <label class="tm-gen">Année de la campagne<input type="number" id="tm-annee" min="1" max="2999" inputmode="numeric" placeholder="1995" value="${esc(annee)}"><small>Facultatif. Si vous laissez vide, chaque joueur note l'année sur sa fiche.</small></label>
       </section>
-      <section class="bloc"><h2>Le code à donner</h2>${t
-        ? `<div class="tm-code marbre"><output id="tm-code">${t.code}</output><div class="cc-boutons"><button type="button" class="btn" id="tm-copie" data-copie="${t.code}">Copier le code</button><button type="button" class="btn sec" id="tm-lien" data-copie="${esc(lien(t.code))}">Copier le lien</button></div></div><p role="status" class="tm-avis">${avis}</p><p>Le joueur entre ce code au départ du créateur de personnage. Avec le lien, il n'a rien à taper.</p>`
-        : '<p class="note" role="status">Autorisez au moins un clan pour obtenir un code.</p>'}</section>
+      <section class="bloc"><h2>Le code à donner</h2><div id="tm-sortie"></div></section>
       <section class="bloc"><h2>Relire un code</h2><p>Collez un code pour retrouver ses règles ou les modifier.</p><form class="tm-relire"><label>Code<input type="text" id="tm-ancien" autocomplete="off" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX"></label><button class="btn sec">Relire</button></form><p role="status" class="tm-avis" id="tm-erreur"></p></section>`;
-    avis = '';
+    rendreCode();
     if (actif) document.getElementById(actif)?.focus({ preventScroll: true });
   }
 
@@ -132,11 +146,12 @@
     else return;
     rendre();
   });
+  zone.addEventListener('input', (e) => { if (e.target.id === 'tm-annee') { annee = e.target.validity.badInput ? '?' : e.target.value; rendreCode(); } });
   zone.addEventListener('submit', (e) => {
     e.preventDefault();
     const t = E.lireTable(document.getElementById('tm-ancien').value);
     if (!t) { document.getElementById('tm-erreur').textContent = "Ce code n'est pas valide. Vérifiez chaque signe."; return; }
-    ({ ed, livres, clans, gen } = t);
+    ({ ed, livres, clans, gen } = t); annee = t.annee || '';
     if (E.ed() !== ed) E.choisirEdition(ed); else rendre();
     zone.scrollIntoView();
   });
