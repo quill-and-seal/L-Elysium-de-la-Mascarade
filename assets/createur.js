@@ -19,10 +19,15 @@
   const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
+  // Code de table en vigueur, par édition : les nouveaux personnages le reçoivent
+  const CLE_TABLE = 'elysium.table';
+  const tableActive = (ed) => { const t = E.lireTable(lire(CLE_TABLE, {})?.[ed]); return t?.ed === ed ? t.code : ''; };
+  const activerTable = (ed, code) => { const l = lire(CLE_TABLE, {}) || {}; l[ed] = code; return ecrire(CLE_TABLE, l); };
+
   const neuf = (ed) => ({
     v: 1, uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ed,
     nom: '', joueur: '', chronique: '', concept: '', pere: '', refuge: '', nature: '', attitude: '', but: '', apparence: '', notes: '', convictions: '', attaches: '', specialites: '',
-    clan: '', pred: '', predDisc: '', predSpe: 0, age: 'nouveaune', repart: 'equilibre',
+    table: tableActive(ed), gen: 0, clan: '', pred: '', predDisc: '', predSpe: 0, age: 'nouveaune', repart: 'equilibre',
     prioA: [0, 1, 2], prioC: [0, 1, 2], defauts: 0, sang0: 10,
     b: {}, f: {}, x: [], gains: [], pouvoirs: {}, jeu: {},
   });
@@ -33,6 +38,9 @@
     const p = neuf(o.ed);
     ['nom', 'joueur', 'chronique', 'concept', 'pere', 'refuge', 'nature', 'attitude', 'but', 'apparence', 'notes', 'convictions', 'attaches', 'specialites'].forEach((k) => { if (typeof o[k] === 'string') p[k] = o[k].slice(0, 4000); });
     if (typeof o.uid === 'string' && /^[a-z0-9]{4,30}$/.test(o.uid)) p.uid = o.uid;
+    const t = o.table ? E.lireTable(o.table) : null;
+    p.table = t?.ed === o.ed ? t.code : '';
+    if (E.generationsAccordees[o.ed].includes(+o.gen)) p.gen = +o.gen;
     if (E.clan[o.clan]?.nom[o.ed]) p.clan = o.clan;
     const pr = E.predateurs.find((x) => x.id === o.pred);
     if (pr) { p.pred = pr.id; if (pr.disc.includes(o.predDisc)) p.predDisc = o.predDisc; if (pr.spe[o.predSpe]) p.predSpe = +o.predSpe; }
@@ -72,24 +80,44 @@
     if (k[0] === 'v') return 1;
     if (k === 'w') return 1 + (p.b['v:Courage'] || 0);
     if (k === 'u') return 2 + (p.b['v:Conscience'] || 0) + (p.b['v:Maîtrise de soi'] || 0);
-    if (k === 'ps') return p.clan === 'sangclair' ? 0 : R(p).ages[p.age].ps + (pred(p)?.ps || 0);
+    if (k === 'ps') return p.clan === 'sangclair' ? 0 : Math.min(G(p)[1], Math.max(G(p)[0], R(p).ages[p.age].ps) + (pred(p)?.ps || 0));
     if (k[0] === 'd' && p.ed === 5 && p.pred && p.predDisc === k.slice(2) && p.clan !== 'sangclair') return 1;
     return 0;
+  };
+  /* Génération et code de table */
+  const genAge = { infant: 13, nouveaune: 13, ancilla: 11 }, genAgeMin = { infant: 12, nouveaune: 12, ancilla: 10 };
+  const numGen = (p) => (p.ed === 5 ? (p.clan === 'sangclair' ? 14 : p.gen || genAge[p.age]) : p.gen || 13 - (p.b['h:Génération'] || 0) - (p.f['h:Génération'] || 0));
+  const G = (p) => E.generations[p.ed][numGen(p)];
+  const table = (p) => (p.table ? E.lireTable(p.table) : null);
+  const clanPermis = (p, id) => { const t = table(p); return !t || t.clans.includes(id); };
+  const discPermise = (p, d) => { const t = table(p); return !t || t.disc.has(d); };
+  const agePermis = (p, a) => { const t = table(p); return !t || genAgeMin[a] >= t.gen; };
+  const gensPermises = (p) => { const t = table(p); return E.generationsAccordees[p.ed].filter((g) => !t || g >= t.gen); };
+  // Points que l'Historique Génération peut encore recevoir
+  const maxiHistGen = (p) => { const t = table(p); return p.gen ? 0 : t ? Math.min(5, 13 - t.gen) : 5; };
+  const horsTable = (p) => {
+    const t = table(p);
+    if (!t) return [];
+    const genOk = p.ed !== 5 ? numGen(p) >= t.gen : p.clan === 'sangclair' || (p.gen ? p.gen >= t.gen : agePermis(p, p.age));
+    const disc = E.disciplines.some((d) => d.nom[p.ed] && val(p, 'd:' + d.id) > 0 && !t.disc.has(d.id));
+    return [p.clan && !t.clans.includes(p.clan) && 'un clan autorisé à votre table', !genOk && `une génération autorisée (${t.gen}e au plus bas)`, disc && 'des disciplines autorisées à votre table'];
   };
   const xn = (p, k) => p.x.reduce((s, a) => s + (a.k === k ? 1 : 0), 0);
   const creation = (p, k) => depart(p, k) + (p.b[k] || 0) + (p.f[k] || 0);
   const val = (p, k) => creation(p, k) + xn(p, k);
   const maxi = (k) => (k === 'w' || k === 'u' ? 10 : 5);
+  // Plafond d'un trait en jeu : la génération permet de dépasser 5 avec l'expérience
+  const plafond = (p, k) => (k === 'ps' ? G(p)[1] : p.ed !== 5 && ['a', 'c', 'd'].includes(k[0]) ? G(p)[0] : maxi(k));
   const somme = (o, pre) => Object.entries(o).reduce((s, [k, n]) => s + (k.startsWith(pre) ? n : 0), 0);
   const sommeG = (p, pre, noms) => noms.reduce((s, n) => s + (p.b[pre + n] || 0), 0);
   const discDuClan = (p) => E.clan[p.clan]?.d[p.ed] || null;
-  const discOuvertes = (p) => (p.clan === 'sangclair' ? ['alchimie'] : discDuClan(p) || E.disciplines.filter((d) => d.nom[p.ed] && d.id !== 'alchimie').map((d) => d.id));
+  const discOuvertes = (p) => (p.clan === 'sangclair' ? ['alchimie'] : discDuClan(p) || E.disciplines.filter((d) => d.nom[p.ed] && d.id !== 'alchimie' && discPermise(p, d.id)).map((d) => d.id));
   const volonte = (p) => (p.ed === 5 ? val(p, 'a:Sang-froid') + val(p, 'a:Résolution') : val(p, 'w'));
   const humanite = (p) => (p.ed === 5 ? 7 + (pred(p)?.hum || 0) + (R(p).ages[p.age].hum || 0) : val(p, 'u'));
   const sante = (p) => (p.ed === 5 ? val(p, 'a:Vigueur') + 3 + val(p, 'd:force') * (aPouvoir(p, 'force', 'Résilience') ? 1 : 0) : 7);
   const aPouvoir = (p, d, nom) => (p.pouvoirs[d] || []).some((i) => E.disc[d].p[5][i]?.[1] === nom);
-  const generation = (p) => (p.ed === 5 ? (p.clan === 'sangclair' ? '14e ou au-delà' : R(p).ages[p.age].gen) : `${13 - val(p, 'h:Génération')}e`);
-  const reserve = (p) => 10 + val(p, 'h:Génération');
+  const generation = (p) => (p.ed === 5 ? (p.clan === 'sangclair' ? '14e ou au-delà' : p.gen ? `${p.gen}e` : R(p).ages[p.age].gen) : `${numGen(p)}e`);
+  const reserve = (p) => G(p)[1];
   const bonusTotal = (p) => R(p).bonus + p.defauts;
   const bonusPris = (p) => Object.entries(p.f).reduce((s, [k, n]) => s + n * R(p).coutBonus[k[0]], 0);
   const xpDepart = (p) => (p.ed === 5 && p.clan !== 'sangclair' ? R(p).ages[p.age].xp : 0);
@@ -97,7 +125,7 @@
   const xpPris = (p) => p.x.reduce((s, a) => s + a.c, 0);
   const cout = (p, k) => {
     const n = val(p, k), x = R(p).xp;
-    if (n >= maxi(k)) return null;
+    if (n >= plafond(p, k)) return null;
     const type = k[0];
     const clan = discDuClan(p);
     if (p.ed === 5) {
@@ -129,7 +157,7 @@
   const etapes = (p) => {
     const r = R(p);
     const L = [['depart', 'Départ', () => []],
-      ['clan', 'Clan et concept', () => [!p.clan && 'un clan', p.ed !== 5 && !p.nature && 'une Nature', p.ed !== 5 && !p.attitude && 'une Attitude', p.ed === 5 && p.clan !== 'sangclair' && !p.pred && 'un style de prédation', p.ed === 5 && p.pred && p.clan !== 'sangclair' && !p.predDisc && 'la discipline du prédateur']]];
+      ['clan', 'Clan et concept', () => [!p.clan && 'un clan', p.ed !== 5 && !p.nature && 'une Nature', p.ed !== 5 && !p.attitude && 'une Attitude', p.ed === 5 && p.clan !== 'sangclair' && !p.pred && 'un style de prédation', p.ed === 5 && p.pred && p.clan !== 'sangclair' && !p.predDisc && 'la discipline du prédateur', ...horsTable(p)]]];
     if (p.ed === 5) {
       L.push(['attributs', 'Attributs', () => [quotas(p, 'a:', Object.values(r.attributs).flat(), r.repartAttr).length && 'la répartition des Attributs']],
         ['capacites', 'Compétences', () => [quotas(p, 'c:', Object.values(r.capacites).flat(), r.reparts[p.repart].q).length && 'la répartition des Compétences']],
@@ -183,7 +211,7 @@
       });
       caps.forEach(([, noms], i) => { const mod = [[3, 3, 2, 2, 1, 1, 1], [3, 2, 2, 1, 1], [2, 2, 1]][p.prioC[i]]; trier(noms, m.pc).forEach((n, j) => { if (mod[j]) p.b['c:' + n] = mod[j]; }); });
       p.b['d:' + m.pd[0]] = 2; p.b['d:' + m.pd[1]] = 1;
-      const hi = m.ph.length > 2 ? [2, 2, 1] : [3, 2]; m.ph.slice(0, 3).forEach((h, j) => { p.b['h:' + h] = hi[j]; });
+      const ph = m.ph.map((h) => (h === 'Génération' && maxiHistGen(p) < 1 ? 'Contacts' : h)), hi = ph.length > 2 ? [2, 2, 1] : [3, 2]; ph.slice(0, 3).forEach((h, j) => { p.b['h:' + h] = hi[j]; });
       (r.ptsVertus === 5 ? [2, 1, 2] : [2, 2, 3]).forEach((n, j) => { p.b['v:' + r.vertus[j]] = n; });
       const top = trier(Object.values(r.capacites).flat(), m.pc);
       p.f = { ['d:' + m.pd[0]]: 1, w: 3, ['c:' + top[0]]: 1, ['c:' + top[1]]: 1, ['h:' + m.ph[0]]: 1 };
@@ -194,10 +222,11 @@
   const pioche = (l) => l[Math.floor(Math.random() * l.length)];
   const PRENOMS = ['Adèle', 'Bastien', 'Clémence', 'Diane', 'Élias', 'Faustine', 'Gaspard', 'Hélène', 'Isaure', 'Joachim', 'Léonie', 'Mathias', 'Noémie', 'Octave', 'Perrine', 'Raphaël', 'Solène', 'Théodore', 'Ursule', 'Victor', 'Yasmine', 'Zacharie'];
   const NOMS = ['Arnoult', 'Belcastel', 'Carnot', 'Delorme', 'Esterel', 'Fauvel', 'Garance', 'Haddad', 'Jourdain', 'Kermadec', 'Lacombe', 'Montrevel', 'Nivelle', 'Okonjo', 'Pellerin', 'Rochebrune', 'Santini', 'Tremblay', 'Valcourt', 'Wagner'];
+  const auChoix = () => E.clansDe(p.ed).filter((x) => x.id !== 'sangclair' && clanPermis(p, x.id));
   const auHasard = (ed) => {
     const r = E.regles[ed];
-    const c = pioche(E.clansDe(ed).filter((x) => x.id !== 'sangclair'));
-    const libres = c.d[ed] || E.disciplines.filter((d) => d.nom[ed] && d.id !== 'alchimie').map((d) => d.id);
+    const c = pioche(auChoix());
+    const libres = c.d[ed] || E.disciplines.filter((d) => d.nom[ed] && d.id !== 'alchimie' && discPermise(p, d.id)).map((d) => d.id);
     return { clan: c.id, concept: pioche(E.concepts), nature: pioche(E.archetypes)[0], attitude: pioche(E.archetypes)[0], pred: pioche(E.predateurs.filter((x) => !x.interdit?.includes(c.id))).id, pa: melange(Object.values(r.attributs).flat()), pc: melange(Object.values(r.capacites).flat()), pd: melange(libres), ph: melange(['Alliés', 'Contacts', 'Mentor', 'Ressources', 'Servants', 'Statut', 'Troupeau', 'Renommée', 'Influence']), pat: melange(E.regles[5].atouts.map((x) => x[0])).slice(0, 4), pha: melange(E.regles[5].handicaps.map((x) => x[0])).slice(0, 2) };
   };
   // Un pouvoir par point ; le n-ième ne dépasse pas le niveau n
@@ -215,9 +244,10 @@
 
   /* ------------------------------------------------ État de l'écran */
   let p, etape = 'depart', aSupprimer = '', message = '';
+  const vierge = (x) => !x.clan && !x.nom && !Object.keys(x.b).length;
   const sauver = () => {
     const i = persos.findIndex((x) => x.uid === p.uid);
-    const vide = !p.clan && !p.nom && !Object.keys(p.b).length;
+    const vide = vierge(p);
     if (i >= 0) persos[i] = p; else if (!vide) persos.unshift(p);
     if (!ecrire(CLE, persos)) message = "Ce navigateur refuse l'enregistrement. Exportez votre fichier avant de fermer la page.";
     const a = lire(CLE_ACTIF, {}); a[p.ed] = p.uid; ecrire(CLE_ACTIF, a);
@@ -230,6 +260,7 @@
   /* ------------------------------------------------ Rendu : briques */
   const rang = (k, mode, opts = {}) => {
     const v = mode === 'x' ? val(p, k) : mode === 'f' ? creation(p, k) : creation(p, k) - (p.f[k] || 0);
+    if (k === 'h:Génération') opts = { ...opts, bloque: !maxiHistGen(p), note: p.gen ? `${p.gen}e accordée par le Conteur` : maxiHistGen(p) < 5 ? `Limite de la table : ${maxiHistGen(p)}` : '' };
     const m = opts.max || maxi(k), nom = opts.nom || nomTrait(p, k);
     const fixe = mode === 'f' ? depart(p, k) + (p.b[k] || 0) : 0;
     const boutons = Array.from({ length: m }, (_, i) => `<button type="button" class="pt${i < v ? ' p' : ''}${mode === 'f' && i >= fixe && i < v ? ' plus' : ''}" data-act="point" data-k="${esc(k)}" data-n="${i + 1}" data-mode="${mode}" aria-label="${esc(nom)} : ${i + 1}" ${opts.bloque ? 'disabled' : ''}></button>`).join('');
@@ -247,21 +278,23 @@
     depart: () => {
       const miens = persos.filter((x) => x.ed === p.ed);
       return `<h2>Par où commencer ?</h2>
-      <div class="cc-actions"><button type="button" class="btn" data-act="neuf">Partir d'une page blanche</button><button type="button" class="btn sec" data-act="hasard">Tirer un vampire au hasard</button><label class="btn sec fichier">Importer un fichier<input type="file" id="importer" accept=".json,application/json"></label></div>
+      <div class="cc-actions"><button type="button" class="btn" data-act="neuf">Partir d'une page blanche</button><button type="button" class="btn sec" data-act="hasard" ${auChoix().length ? '' : 'disabled'}>Tirer un vampire au hasard</button><label class="btn sec fichier">Importer un fichier<input type="file" id="importer" accept=".json,application/json"></label></div>
+      ${blocTable()}
       ${miens.length ? `<h3>Vos personnages, ${E.EDITIONS[p.ed].nom}</h3><div class="cc-persos">${miens.map((x) => `<article class="${x.uid === p.uid ? 'actif' : ''}"><span class="emb">${E.embleme(E.clan[x.clan]?.signe)}</span><div><b>${esc(x.nom) || 'Sans nom'}</b><span>${E.clan[x.clan]?.nom[x.ed] || 'Clan à choisir'}${x.concept ? `, ${esc(x.concept)}` : ''}</span></div><div class="acts">${aSupprimer === x.uid ? `<button type="button" class="btn" data-act="supprimer" data-uid="${x.uid}">Confirmer</button><button type="button" class="btn sec" data-act="garder">Garder</button>` : `<button type="button" class="btn sec" data-act="ouvrir" data-uid="${x.uid}">Ouvrir</button><button type="button" class="btn sec" data-act="demander" data-uid="${x.uid}" aria-label="Supprimer ${esc(x.nom) || 'ce personnage'}">Supprimer</button>`}</div></article>`).join('')}</div>` : ''}
       <h3>Portraits prêts à jouer</h3><p>Chacun remplit toute la fiche. Vous pouvez ensuite tout modifier.</p>
-      <div class="cc-portraits">${E.portraits.map((m) => `<button type="button" data-act="portrait" data-id="${m.id}"><span class="emb">${E.embleme(E.clan[m.clan].signe)}</span><b>${m.nom}</b><i>${E.clan[m.clan].nom[p.ed]}</i><span>${m.txt}</span></button>`).join('')}</div>`;
+      <div class="cc-portraits">${E.portraits.filter((m) => clanPermis(p, m.clan)).map((m) => `<button type="button" data-act="portrait" data-id="${m.id}"><span class="emb">${E.embleme(E.clan[m.clan].signe)}</span><b>${m.nom}</b><i>${E.clan[m.clan].nom[p.ed]}</i><span>${m.txt}</span></button>`).join('')}</div>`;
     },
 
     clan: () => {
       const c = E.clan[p.clan];
       const arch = E.archetypes.map(([n]) => [n, n]);
       const aide = (n) => E.archetypes.find((a) => a[0] === n)?.[1] || '';
-      let h = `<h2>Clan et concept</h2><div class="cc-clans" role="radiogroup" aria-label="Clan">${E.clansDe(p.ed).map((x) => `<button type="button" role="radio" aria-checked="${x.id === p.clan}" data-act="clan" data-id="${x.id}">${E.embleme(x.signe)}<b>${x.nom[p.ed]}</b></button>`).join('')}</div>`;
+      let h = `<h2>Clan et concept</h2><div class="cc-clans" role="radiogroup" aria-label="Clan">${E.clansDe(p.ed).filter((x) => clanPermis(p, x.id)).map((x) => `<button type="button" role="radio" aria-checked="${x.id === p.clan}" data-act="clan" data-id="${x.id}">${E.embleme(x.signe)}<b>${x.nom[p.ed]}</b></button>`).join('')}</div>`;
       if (c) h += `<div class="cc-clan"><h3>${c.nom[p.ed]}, ${c.surnom[p.ed]}</h3><p>${c.pitch}</p><p><strong>Disciplines :</strong> ${c.d[p.ed] ? c.d[p.ed].map((d) => E.disc[d].nom[p.ed]).join(', ') : c.id === 'sangclair' ? "l'alchimie du sang clair" : 'au choix'}</p><p><strong>${p.ed === 5 ? 'Fléau' : 'Faiblesse'} :</strong> ${c.f[p.ed]}</p>${p.ed === 5 ? `<p><strong>Compulsion :</strong> ${c.c}</p>` : ''}</div>`;
       h += `<div class="cc-champs">${champ('concept', 'Concept', E.concepts, 'Qui était cette personne avant l\'Étreinte ?')}`;
       if (p.ed !== 5) h += `<div>${choix('nature', 'Nature', arch, 'Choisir')}<small class="aide">${aide(p.nature)}</small></div><div>${choix('attitude', 'Attitude', arch, 'Choisir')}<small class="aide">${aide(p.attitude)}</small></div>`;
-      else if (p.clan !== 'sangclair') h += choix('age', 'Âge', Object.entries(R(p).ages).map(([k, a]) => [k, `${a.nom}, ${a.gen}, ${a.xp} d'expérience`]));
+      else if (p.clan !== 'sangclair') h += choix('age', 'Âge', Object.entries(R(p).ages).filter(([k]) => p.gen || agePermis(p, k) || k === p.age).map(([k, a]) => [k, `${a.nom}, ${a.gen}, ${a.xp} d'expérience`]));
+      if (p.clan !== 'sangclair') h += choixGen();
       h += '</div>';
       if (p.ed === 5 && p.clan !== 'sangclair') {
         const pr = pred(p);
@@ -320,8 +353,8 @@
 
     evolution: () => {
       const solde = xpTotal(p) - xpPris(p);
-      const ligne = (k) => { const c = cout(p, k); return `<div class="rang"><span class="rn">${esc(nomTrait(p, k))}</span>${points(val(p, k), maxi(k))}${c === null ? '<span class="cout">au plus haut</span>' : `<button type="button" class="btn sec mini" data-act="acheter" data-k="${esc(k)}" ${c > solde ? 'disabled' : ''} aria-label="Augmenter ${esc(nomTrait(p, k))} pour ${c} points">${c} XP</button>`}</div>`; };
-      const discs = E.disciplines.filter((d) => d.nom[p.ed] && (d.id !== 'alchimie' || p.clan === 'sangclair') && !(p.clan === 'sangclair' && d.id !== 'alchimie'));
+      const ligne = (k) => { const c = cout(p, k); return `<div class="rang"><span class="rn">${esc(nomTrait(p, k))}</span>${points(val(p, k), Math.max(maxi(k), plafond(p, k)))}${c === null ? '<span class="cout">au plus haut</span>' : `<button type="button" class="btn sec mini" data-act="acheter" data-k="${esc(k)}" ${c > solde ? 'disabled' : ''} aria-label="Augmenter ${esc(nomTrait(p, k))} pour ${c} points">${c} XP</button>`}</div>`; };
+      const discs = E.disciplines.filter((d) => d.nom[p.ed] && (d.id !== 'alchimie' || p.clan === 'sangclair') && !(p.clan === 'sangclair' && d.id !== 'alchimie') && (discPermise(p, d.id) || val(p, 'd:' + d.id)));
       const clan = discDuClan(p) || [];
       discs.sort((a, b) => clan.includes(b.id) - clan.includes(a.id));
       return `<h2>Expérience</h2><p class="solde"><b>${solde}</b> à dépenser <span>${xpTotal(p)} reçus, ${xpPris(p)} dépensés</span></p>
@@ -334,6 +367,20 @@
       const m = etapes(p).flatMap(([, , f]) => f().filter(Boolean));
       return `<div class="cc-actions sans-impression"><button type="button" class="btn" data-act="imprimer">Imprimer ou enregistrer en PDF</button><button type="button" class="btn sec" data-act="png">Image PNG</button><button type="button" class="btn sec" data-act="json">Fichier de sauvegarde</button></div>${m.length ? `<p class="note sans-impression">Il manque encore : ${m.join(', ')}.</p>` : ''}<p class="sans-impression">En jeu, touchez les cases de sang, de Soif, de Volonté et de Santé pour les cocher.</p>${fiche()}`;
     },
+  };
+  const blocTable = () => {
+    const code = tableActive(p.ed), t = code ? E.lireTable(code) : null;
+    if (!t) return `<section class="cc-table"><h3>Votre MJ vous a donné un code ?</h3><p>Entrez-le ici : le créateur ne vous proposera que ce qui est autorisé à sa table.</p><form class="tm-relire" id="form-table"><label>Code de table<input type="text" id="code-table" autocomplete="off" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX"></label><button class="btn">Rejoindre la table</button></form><p><a href="table.html">Vous êtes MJ ? Créez un code</a></p></section>`;
+    const autre = p.table !== code && !vierge(p);
+    return `<section class="cc-table"><h3>Table <span>${t.code}</span></h3>${E.resumeTable(t)}<div class="cc-boutons">${autre ? `<button type="button" class="btn" data-act="rattacher">Appliquer à ${esc(p.nom) || 'ce personnage'}</button>` : ''}<button type="button" class="btn sec" data-act="quitter-table">Quitter cette table</button></div></section>`;
+  };
+  const choixGen = () => {
+    const l = gensPermises(p);
+    if (p.gen && !l.includes(p.gen)) l.push(p.gen);
+    if (!l.length) return '';
+    const effet = (g) => { const x = E.generations[p.ed][g]; return p.ed === 5 ? `Puissance du sang ${x[0]} à ${x[1]}` : `traits jusqu'à ${x[0]}, ${x[1]} points de sang`; };
+    const defaut = p.ed === 5 ? "Selon l'âge" : "Selon l'Historique, de la 13e à la 8e";
+    return `<div>${choix('gen', 'Génération', [[0, defaut], ...l.map((g) => [g, `${g}e, ${effet(g)}`])])}<small class="aide">${p.gen ? (p.ed === 5 ? "La V5 n'a pas de barème de création pour les Anciens : voyez l'expérience avec votre Conteur." : 'À la création, rien ne dépasse 5. Les niveaux au-dessus se prennent avec l\'expérience.') : `De la ${l[0]}e à la ${l[l.length - 1]}e, il faut l'accord du Conteur.`}</small></div>`;
   };
   const prio = (k, i, pts) => `<label class="prio"><span class="sr">Points du groupe</span><select data-prio="${k}" data-i="${i}" id="${k}-${i}">${pts.map((n, j) => `<option value="${j}" ${p[k][i] === j ? 'selected' : ''}>${n} points</option>`).join('')}</select></label>`;
 
@@ -350,16 +397,16 @@
     const listeT = (noms, pre) => noms.filter((n) => val(p, pre + n)).map((n) => ligneF(n, pre + n)).join('');
     const nS = sante(p), nV = volonte(p), nH = humanite(p);
     const etatSante = v5
-      ? `<div class="bloc-f"><h4>Santé</h4><span class="cases dgs">${pistes(nS, j.sante, 'sante').join('')}</span></div><div class="bloc-f"><h4>Volonté</h4><span class="cases dgs">${pistes(nV, j.volontes, 'volontes').join('')}</span></div><div class="bloc-f"><h4>Soif</h4>${cases(5, j.soif ?? 1, 'soif')}</div><div class="bloc-f"><h4>Humanité ${nH}</h4><span class="cases hum">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="${i < nH ? 'p' : i >= 10 - (j.souillures || 0) ? 'tache' : ''}" data-act="souillure" data-n="${10 - i}" aria-label="${i < nH ? `Humanité ${i + 1}` : `Souillure ${10 - i}`}" ${i < nH ? 'disabled' : ''}></button>`).join('')}</span></div><div class="bloc-f"><h4>Puissance du sang</h4>${points(val(p, 'ps'))}</div>`
-      : `<div class="bloc-f"><h4>Humanité</h4>${points(nH, 10)}</div><div class="bloc-f"><h4>Volonté</h4>${points(nV, 10)}${cases(10, j.volonte ?? nV, 'volonte')}</div><div class="bloc-f"><h4>Réserve de sang, ${reserve(p)} au plus</h4>${cases(reserve(p), j.sang ?? p.sang0, 'sangj')}</div>`;
+      ? `<div class="bloc-f"><h4>Santé</h4><span class="cases dgs">${pistes(nS, j.sante, 'sante').join('')}</span></div><div class="bloc-f"><h4>Volonté</h4><span class="cases dgs">${pistes(nV, j.volontes, 'volontes').join('')}</span></div><div class="bloc-f"><h4>Soif</h4>${cases(5, j.soif ?? 1, 'soif')}</div><div class="bloc-f"><h4>Humanité ${nH}</h4><span class="cases hum">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="${i < nH ? 'p' : i >= 10 - (j.souillures || 0) ? 'tache' : ''}" data-act="souillure" data-n="${10 - i}" aria-label="${i < nH ? `Humanité ${i + 1}` : `Souillure ${10 - i}`}" ${i < nH ? 'disabled' : ''}></button>`).join('')}</span></div><div class="bloc-f"><h4>Puissance du sang</h4>${points(val(p, 'ps'), val(p, 'ps') > 5 ? 10 : 5)}</div>`
+      : `<div class="bloc-f"><h4>Humanité</h4>${points(nH, 10)}</div><div class="bloc-f"><h4>Volonté</h4>${points(nV, 10)}${cases(10, j.volonte ?? nV, 'volonte')}</div><div class="bloc-f"><h4>Réserve de sang, ${reserve(p)} au plus, ${G(p)[2]} par tour</h4>${cases(reserve(p), j.sang ?? p.sang0, 'sangj')}</div>`;
     const lignesSante = v5 ? '' : `<div><h4>Santé</h4>${r.sante.map(([n, m], i) => `<div class="lf sante"><span>${n}</span><em>${m === null ? '' : m === 0 ? '0' : '−' + -m}</em>${pistes(7, j.sante, 'sante')[i]}</div>`).join('')}</div>`;
     const pouv = discs.map((d) => {
       const D = E.disc[d], n = val(p, 'd:' + d);
-      const l = v5 ? (p.pouvoirs[d] || []).filter((i) => i >= 0).map((i) => D.p[5][i]).map(([, nom, t]) => [nom, '', t]) : D.p[p.ed].length === 1 ? [['', D.p[p.ed][0][1], D.p[p.ed][0][2]]] : D.p[p.ed].slice(0, n);
+      const l = v5 ? (p.pouvoirs[d] || []).filter((i) => i >= 0).map((i) => D.p[5][i]).map(([, nom, t]) => [nom, '', t]) : D.p[p.ed].length === 1 ? [['', D.p[p.ed][0][1], D.p[p.ed][0][2]]] : [...D.p[p.ed].slice(0, n), ...(n > 5 ? [['Niveau 6 et plus', '', "Pouvoirs d'Ancien, à choisir avec le Conteur."]] : [])];
       return `<div class="pf"><h4>${D.nom[p.ed]} ${points(n, Math.max(5, n))}</h4>${l.map(([nom, jet, t]) => `<p>${nom ? `<b>${nom}.</b> ` : ''}${t}${jet ? ` <i>${jet}</i>` : ''}</p>`).join('')}</div>`;
     }).join('');
     const texte = (t, v) => (v?.trim() ? `<div class="tf"><h4>${t}</h4><p>${esc(v).replace(/\n/g, '<br>')}</p></div>` : '');
-    const tete = (suite) => `<header class="f-tete marbre">${E.embleme(c?.signe)}<div><h2>${esc(p.nom) || 'Sans nom'}</h2><p>${c ? `${c.nom[p.ed]}, ${c.surnom[p.ed]}` : 'Clan à choisir'}</p></div><span>${suite || `Vampire, ${E.EDITIONS[p.ed].nom}`}</span></header>`;
+    const tete = (suite) => `<header class="f-tete marbre">${E.embleme(c?.signe)}<div><h2>${esc(p.nom) || 'Sans nom'}</h2><p>${c ? `${c.nom[p.ed]}, ${c.surnom[p.ed]}` : 'Clan à choisir'}</p></div><span>${suite || `Vampire, ${E.EDITIONS[p.ed].nom}${p.table ? `<br>Table ${p.table}` : ''}`}</span></header>`;
     return `<div class="fiche" id="fiche"><section class="feuille">${tete()}
       <dl class="f-id">${id.map(([t, v]) => `<div><dt>${t}</dt><dd>${esc(v || '')}</dd></div>`).join('')}</dl>
       <h3>Attributs</h3>${groupe(groupesA(p), 'a:')}<h3>${v5 ? 'Compétences' : 'Capacités'}</h3>${groupe(groupesC(p), 'c:')}
@@ -397,6 +444,7 @@
   /* ------------------------------------------------ Placer un point */
   function placer(k, n, mode) {
     const r = R(p), type = k[0];
+    if (k === 'h:Génération') n = Math.min(n, maxiHistGen(p));
     if (mode === 'f') {
       const fixe = depart(p, k) + (p.b[k] || 0), actuel = p.f[k] || 0;
       if (fixe + actuel === n) n--;
@@ -426,6 +474,13 @@
     if (voulu) p.b[k] = voulu; else delete p.b[k];
     // Un trait ne dépasse jamais 5, bonus compris
     if (p.f[k]) { p.f[k] = Math.min(p.f[k], maxi(k) - d - voulu); if (p.f[k] <= 0) delete p.f[k]; }
+  }
+  // Changer de génération : l'Historique, la Puissance du sang et les traits au-dessus du plafond suivent
+  function ajusterGeneration() {
+    const avant = p.x.length;
+    if (p.gen) ['b', 'f'].forEach((m) => delete p[m]['h:Génération']);
+    p.x = p.x.filter((a) => a.k !== 'ps' && a.n <= plafond(p, a.k));
+    if (p.x.length < avant) message = 'La génération a changé : les achats devenus impossibles sont remboursés.';
   }
   // Changer un choix peut rendre des points illégaux : on rogne ce qui dépasse
   const rogner = (pre, noms, max) => { let trop = sommeG(p, pre, noms) - max; for (const n of [...noms].reverse()) while (trop > 0 && p.b[pre + n] > 0) { p.b[pre + n]--; trop--; } };
@@ -467,6 +522,8 @@
     hasard: () => { p = neuf(p.ed); remplir(p, auHasard(p.ed)); p.nom = `${pioche(PRENOMS)} ${pioche(NOMS)}`; etape = 'fiche'; maj(true); },
     portrait: (b) => { const m = E.portraits.find((x) => x.id === b.dataset.id); p = neuf(p.ed); remplir(p, m); p.nom = `${pioche(PRENOMS)} ${pioche(NOMS)}`; p.notes = m.txt; etape = 'fiche'; maj(true); },
     ouvrir: (b) => { p = persos.find((x) => x.uid === b.dataset.uid); etape = 'fiche'; maj(true); },
+    rattacher: () => { p.table = tableActive(p.ed); etape = 'clan'; maj(true); },
+    'quitter-table': () => { activerTable(p.ed, ''); p.table = ''; maj(); },
     demander: (b) => { aSupprimer = b.dataset.uid; rendre(); },
     garder: () => { aSupprimer = ''; rendre(); },
     supprimer: (b) => { persos = persos.filter((x) => x.uid !== b.dataset.uid); ecrire(CLE, persos); if (p.uid === b.dataset.uid) p = persos.find((x) => x.ed === p.ed) || neuf(p.ed); aSupprimer = ''; rendre(); },
@@ -492,7 +549,8 @@
   zone.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset;
     if (d.choix) {
-      p[d.choix] = ['predSpe', 'defauts'].includes(d.choix) ? +t.value : t.value;
+      p[d.choix] = ['predSpe', 'defauts', 'gen'].includes(d.choix) ? +t.value : t.value;
+      if (d.choix === 'gen' || d.choix === 'age') ajusterGeneration();
       if (d.choix === 'age') { rogner('t:', R(p).atouts.map((x) => x[0]), ptsAtouts(p)); rogner('k:', R(p).handicaps.map((x) => x[0]), ptsHandi(p)); }
       if (d.choix === 'defauts' && bonusPris(p) > bonusTotal(p)) { p.f = {}; message = 'Le total a baissé : les points de bonus sont à replacer.'; }
       maj();
@@ -515,12 +573,22 @@
   });
   zone.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (e.target.id === 'form-table') { rejoindre(document.getElementById('code-table').value); return; }
     const n = parseInt(document.getElementById('g-n').value, 10);
     if (!n) return;
     const j = new Date(), z = (x) => String(x).padStart(2, '0');
     p.gains.push({ n, m: document.getElementById('g-m').value.trim(), d: `${j.getFullYear()}-${z(j.getMonth() + 1)}-${z(j.getDate())}` });
     maj();
   });
+  // Entrer un code ouvre une fiche vierge : les personnages d'une autre table ne changent pas
+  function rejoindre(texte) {
+    const t = E.lireTable(texte);
+    if (!t) { message = "Ce code n'est pas valide. Vérifiez-le avec votre MJ."; rendre(true); return; }
+    activerTable(t.ed, t.code);
+    p = neuf(t.ed); p.table = t.code; etape = 'depart';
+    message = `Vous avez rejoint la table ${t.code}. Le créateur suit maintenant ses règles.`;
+    if (E.ed() !== t.ed) E.choisirEdition(t.ed); else rendre(true);
+  }
   document.addEventListener('edition', (e) => { if (p.ed !== e.detail) { ouvrir(e.detail); if (etape !== 'fiche' || !p.clan) etape = 'depart'; } rendre(); });
 
   /* ------------------------------------------------ Démarrage */
@@ -528,7 +596,8 @@
   ouvrir(E.ed());
   const h = /^#clan-([a-z]+)$/.exec(location.hash);
   if (h && E.clan[h[1]]?.nom[E.ed()]) { p = neuf(E.ed()); choisirClan(h[1]); etape = 'clan'; history.replaceState(null, '', location.pathname + location.search); sauver(); }
-  rendre();
+  const ht = /^#table=([\w-]+)$/.exec(location.hash);
+  if (ht) { history.replaceState(null, '', location.pathname + location.search); rejoindre(ht[1]); } else rendre();
   // Pour les tests depuis la console
   E.createur = { etat: () => p, manques: () => etapes(p).flatMap(([, , f]) => f().filter(Boolean)), val: (k) => val(p, k), bonus: () => [bonusPris(p), bonusTotal(p)] };
 })();
