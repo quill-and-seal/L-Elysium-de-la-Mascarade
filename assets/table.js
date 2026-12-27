@@ -93,6 +93,7 @@
   if (!zone) return;
   const { esc } = E;
   let ed, livres, clans, gen, annee = '', lieu = 0, avis = '';
+  const carte = E.carte((n) => { lieu = n; rendre(); });
   const base = (e) => { ed = e; livres = [0]; clans = E.clansDesLivres(ed, livres); gen = E.generationCourante[ed]; };
   const lien = (code) => new URL(`createur.html#table=${code}`, location.href).href;
 
@@ -117,12 +118,14 @@
         <fieldset class="tm"><legend>Clans autorisés</legend><div class="tm-choix">${ouverts.map((id) => `<button type="button" id="tm-c-${id}" class="puce" aria-pressed="${clans.includes(id)}" data-clan="${id}">${E.embleme(E.clan[id].signe)}${E.clan[id].nom[ed]}</button>`).join('')}</div>
           <p class="tm-tous"><button type="button" class="btn sec" id="tm-tous" data-tous="1">Tout autoriser</button><button type="button" class="btn sec" id="tm-aucun" data-tous="0">Tout retirer</button></p></fieldset>
         <label class="tm-gen">Génération la plus basse<select id="tm-gen">${E.generationsPermises[ed].map((g) => `<option value="${g}" ${g === gen ? 'selected' : ''}>${g}e${g === E.generationCourante[ed] ? ', limite habituelle' : g < E.generationCourante[ed] ? ', Ancien' : ''}</option>`).join('')}</select></label>
+        <div id="tm-carte"></div>
         <label class="tm-gen">Lieu de la campagne<select id="tm-lieu">${E.optionsLieux(lieu)}</select><small>Facultatif. Le site connaît la situation politique des villes de cette liste.</small></label>
         <label class="tm-gen">Année de la campagne<input type="number" id="tm-annee" min="1" max="2999" inputmode="numeric" placeholder="1995" value="${esc(annee)}"><small>Facultatif. Si vous laissez vide, chaque joueur note l'année sur sa fiche.</small></label>
         <p id="tm-monde" class="tm-monde" role="status"></p>
       </section>
       <section class="bloc"><h2>Le code à donner</h2><div id="tm-sortie"></div></section>
       <section class="bloc"><h2>Relire un code</h2><p>Collez un code pour retrouver ses règles ou les modifier.</p><form class="tm-relire"><label>Code<input type="text" id="tm-ancien" autocomplete="off" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX"></label><button class="btn sec">Relire</button></form><p role="status" class="tm-avis" id="tm-erreur"></p></section>`;
+    document.getElementById('tm-carte').replaceWith(carte.noeud); carte.montrer(lieu);
     rendreCode();
     if (actif) document.getElementById(actif)?.focus({ preventScroll: true });
   }

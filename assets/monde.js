@@ -1,5 +1,6 @@
 /* Situation politique par lieu et par année.
    E.lieux : la place dans la liste sert de numéro dans le code de table. On ajoute à la fin, on ne déplace rien.
+   Un lieu : lat et lon placent son point sur la carte.
    Une époque : de, a, titre, chef [nom, précision], texte (un paragraphe, ou [année, paragraphe] s'il ne vaut qu'à partir de cette année), forces [nom, niveau 0 à 4, précision], clans [id, précision], mortels, secrets, source.
    Un fait : [année, texte, 'm' pour un fait du monde réel]. */
 (() => {
@@ -8,7 +9,7 @@
   const WEB = "wikis officiel et White Wolf, recoupés entre eux. Nous n'avons pas eu les livres de cette période sous les yeux";
 
   E.lieux = [
-    { id: 'chicago', nom: 'Chicago', pays: 'Illinois, États-Unis',
+    { id: 'chicago', nom: 'Chicago', pays: 'Illinois, États-Unis', lat: 41.88, lon: -87.63,
       epoques: [
         { de: 1, a: 1699, titre: 'Avant la ville', chef: ['Personne', "Aucun Prince, aucune cour. Le mot n'aurait pas de sens ici."],
           texte: ["Pas de ville, donc presque pas de sang. Quelques peuples vivent au bord du lac, et la terre appartient aux Lupins. Un vampire de passage chasse seul, loin des feux, et il ne reste pas longtemps."],
@@ -102,7 +103,7 @@
         [1983, 'Élection de Harold Washington. Début des Guerres du Conseil.'], [1985, 'Opération Incubateur : Lodin s\'en prend aux alliés de Maldavis, et la presse l\'apprend.'], [1987, 'Mort de Harold Washington. Lodin écrase la rébellion à Thanksgiving.'], [1992, 'La Grande Inondation chasse les Nosferatu de leurs tunnels.'], [1993, 'Guerre de Chicago contre les Lupins. Lodin tombe.'], [1995, 'Canicule de juillet, plus de sept cents morts.', 'm'],
         [2007, 'Joseph Peterson se déclare Prince.'], [2008, 'La Fondation de Vienne est détruite. Les Tremere perdent leur siège au conseil.'], [2009, 'Chicago perd les Jeux de 2016. Peterson est chassé.'], [2010, 'Kevin Jackson règne.'], [2012, 'Conclave de Chicago, en même temps que celui de Prague. Les Brujah quittent la Camarilla.'], [2013, 'Maxwell revient, après vingt ans de guerre contre le Sabbat au sud.'], [2014, 'Modius est renversé à Gary par les Anarchs.'], [2018, 'Le Succubus Club rouvre.'], [2019, 'Le vote sur les Lasombra. Ils entrent dans la Camarilla.'],
       ] },
-    { id: 'new-york', nom: 'New York', pays: 'New York, États-Unis',
+    { id: 'new-york', nom: 'New York', pays: 'New York, États-Unis', lat: 40.71, lon: -74.01,
       epoques: [
         { de: 1, a: 1624, titre: 'Mannahatta', chef: ['Personne', "Aucune cour, aucun Prince."],
           texte: ["Les Lenapes chassent et pêchent sur une île de collines. Les Lupins veillent sur ses clairières. Pour un vampire, il n'y a rien à diriger et beaucoup à craindre."],
@@ -170,7 +171,7 @@
         [1900, 'Pembroke perd son titre le premier jour du siècle.'], [1920, 'Une bombe explose à Wall Street.', 'm'], [1929, 'Krach boursier. Michaela achète.'], [1969, 'Ecaterina disparaît pendant la Palla Grande.'], [1977, 'Panne de courant du 13 juillet, pillages et incendies.', 'm'], [1980, 'Michaela se proclame Prince.'], [1998, 'Polonia tue Michaela pendant des pourparlers.'], [1999, 'Bataille de New York. La Camarilla prend la ville.'], [2001, 'Attentats du 11 septembre.', 'm'], [2005, 'Calebros se retire. Hellene Panhard devient Prince.'],
         [2008, 'Crise financière.', 'm'], [2012, 'Les Brujah quittent la Camarilla. Sandy inonde la ville en octobre.'], [2019, 'Les Lasombra entrent dans la Camarilla.'], [2020, 'Le Baron Callihan est retrouvé mort.'], [2024, "Des chasseurs détruisent l'Élysium du Queens."], [2025, 'Kali quitte la ville avec une relique ravnos.'],
       ] },
-    { id: 'paris', nom: 'Paris', pays: 'France',
+    { id: 'paris', nom: 'Paris', pays: 'France', lat: 48.86, lon: 2.35,
       epoques: [
         { de: 1, a: 507, titre: 'Lutèce', chef: ['Personne de connu', "Aucun livre ne nomme de Prince pour ces siècles-là."],
           texte: ["Une petite ville romaine sur la rive gauche, avec ses thermes et ses arènes. Le vrai pouvoir est ailleurs, à Rome ou à Lyon. Les vampires qui comptent y sont aussi.", [451, "Un très vieux Ventrue, Alexandre, passe pour avoir aidé à unir ceux qui viennent de repousser Attila. Le nom est à retenir."]],
@@ -244,7 +245,7 @@
         [1572, 'Massacre de la Saint-Barthélemy.', 'm'], [1666, 'Violetta, infante de Villon, devient Justicar.'], [1682, 'La cour du roi s\'installe à Versailles.', 'm'], [1789, 'Villon fuit Versailles. La cour des vampires disparaît.'], [1793, 'Louis XVI est guillotiné.', 'm'], [1800, 'Villon reprend Paris, à peu près à cette date.'], [1830, 'Massacre de Montmartre, chez les vampires.'], [1871, 'La Commune. Les Tuileries brûlent.', 'm'], [1889, 'Inauguration de la tour Eiffel.', 'm'],
         [1940, 'Les Allemands entrent dans Paris.', 'm'], [1944, 'Libération de Paris.', 'm'], [1968, 'Villon quitte la ville pendant une semaine.'], [1999, 'Dix-sept Kuei-jin sont recensés dans le 13e.'], [2008, 'La Fondation de Vienne est détruite.'], [2012, 'Londres tombe. Ses survivants se dispersent.'], [2015, 'Attentats de janvier et de novembre.', 'm'], [2019, 'Notre-Dame brûle.', 'm'], [2022, 'Dernière apparition connue de Villon.'], [2024, 'Jeux olympiques.', 'm'],
       ] },
-    { id: 'londres', nom: 'Londres', pays: 'Angleterre, Royaume-Uni',
+    { id: 'londres', nom: 'Londres', pays: 'Angleterre, Royaume-Uni', lat: 51.51, lon: -0.13,
       epoques: [
         { de: 1, a: 70, titre: 'Avant Mithras', chef: ['Personne', "Ceux qui vivent ici n'ont pas de mot pour Prince."],
           texte: ["Des marais, un fleuve large, quelques villages. Les Romains débarquent en 43 et bâtissent un pont, puis un port.", [60, "La reine Boudicca a brûlé la ville entière en une nuit. Les vampires arrivés avec les légions y ont laissé des leurs."]],
@@ -349,6 +350,7 @@
   let lieu = Math.max(1, E.lieux.findIndex((l) => l.id === q.get('lieu')) + 1);
   let annee = E.annee(q.get('annee') || ''), choisie = !!annee;
   if (!annee) annee = E.anneeEdition[E.ed()];
+  const carte = E.carte((n) => changer(n, document.activeElement?.id));
   const NIVEAUX = ['Aucune', 'Faible', 'Moyenne', 'Forte', 'Dominante'];
   const niveau = (n) => `<span class="points" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i${i <= n ? ' class="p"' : ''}></i>`).join('')}</span>`;
   const bornes = (e) => (e.de === e.a ? `${e.de}` : e.a > 2100 ? `Depuis ${e.de}` : e.de === 1 ? `Avant ${e.a + 1}` : `${e.de} à ${e.a}`);
@@ -373,14 +375,16 @@
   }
   function rendre() {
     const l = E.lieu(lieu);
-    zone.innerHTML = `<div class="mo-choix"><label>Lieu<select id="mo-lieu">${E.lieux.map((x, i) => `<option value="${i + 1}" ${i + 1 === lieu ? 'selected' : ''}>${x.nom}</option>`).join('')}</select></label><label>Année<input type="number" id="mo-annee" min="1" max="2999" inputmode="numeric" value="${annee || ''}"></label><p>${esc(l.pays)}</p></div>
+    zone.innerHTML = `<div id="mo-carte"></div><div class="mo-choix"><label>Lieu<select id="mo-lieu">${E.lieux.map((x, i) => `<option value="${i + 1}" ${i + 1 === lieu ? 'selected' : ''}>${x.nom}</option>`).join('')}</select></label><label>Année<input type="number" id="mo-annee" min="1" max="2999" inputmode="numeric" value="${annee || ''}"></label><p>${esc(l.pays)}</p></div>
       <nav class="mo-frise" aria-label="Époques">${l.epoques.map((e, i) => `<button type="button" data-epoque="${i}"><span>${bornes(e)}</span><b>${e.titre}</b></button>`).join('')}</nav><div id="mo-sortie"></div>`;
+    document.getElementById('mo-carte').replaceWith(carte.noeud); carte.montrer(lieu);
     situation(); montrer();
   }
   function montrer() { const f = zone.querySelector('.mo-frise'), b = f.querySelector('[aria-pressed="true"]'); if (b) f.scrollLeft = b.offsetLeft - (f.clientWidth - b.offsetWidth) / 2; }
   function adresse() { const u = new URL(location.href); u.searchParams.set('lieu', E.lieu(lieu).id); if (annee) u.searchParams.set('annee', annee); history.replaceState(null, '', u); }
   zone.addEventListener('input', (e) => { if (e.target.id !== 'mo-annee') return; annee = E.annee(e.target.value); choisie = true; situation(); montrer(); adresse(); });
-  zone.addEventListener('change', (e) => { if (e.target.id !== 'mo-lieu') return; lieu = +e.target.value; rendre(); adresse(); document.getElementById('mo-lieu').focus(); });
+  function changer(n, focus) { lieu = n; rendre(); adresse(); document.getElementById(focus)?.focus({ preventScroll: true }); }
+  zone.addEventListener('change', (e) => { if (e.target.id === 'mo-lieu') changer(+e.target.value, 'mo-lieu'); });
   zone.addEventListener('click', (e) => {
     const b = e.target.closest('[data-epoque]');
     if (!b) return;
