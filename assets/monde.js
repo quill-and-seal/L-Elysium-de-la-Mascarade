@@ -162,7 +162,7 @@
         { de: 2019, a: 2999, titre: 'La paix se fissure', chef: ['Hellene Panhard, Ventrue', 'Son autorité glisse, et son Shérif le voit.'],
           texte: ["Le Shérif Qadir al-Asmai fait respecter les Traditions à la lettre. Dans les couloirs, on parle déjà de ce qui viendra après Panhard. Chez les Anarchs, Boss Callihan arrondit les angles et Torque en a assez.", [2020, "En mars 2020, Callihan est retrouvé mort dans son bureau. La cour charge Julia Sowinski, seule Lasombra de la ville ou presque, de trouver un coupable. Tout le monde espère qu'elle s'arrêtera au premier."], [2024, "En 2024, des chasseurs payés par le milliardaire Aaron Fletcher font sauter l'Élysium du Queens. Panhard est blessée. Qadir finit par tuer Fletcher, contre l'avis de son Prince."]],
           forces: [['Camarilla', 3, 'Riche, installée, inquiète.'], ['Anarchs', 3, 'Plusieurs Barons, pas toujours d\'accord entre eux.'], ['Seconde Inquisition', 3, 'Et des chasseurs privés, depuis peu.'], ['Sabbat', 1, 'On le dit parti.']],
-          clans: [['ventrue', 'Le Prince et ses rivaux polis.'], ['assamite', 'Qadir al-Asmai est Shérif.'], ['tremere', 'Aisling Sturbridge, Haute Régente et Primogène.'], ['brujah', 'Torque est la voix dure des Anarchs.'], ['lasombra', 'Admis depuis peu, tenus à distance.'], ['nosferatu', 'Kaiser vend des informations à qui peut payer.']],
+          clans: [['ventrue', 'Le Prince et ses rivaux polis.'], ['assamite', 'Qadir al-Asmai est Shérif.'], ['tremere', 'Aisling Sturbridge, Haute Régente de la Fondation des Cinq Arrondissements.'], ['brujah', 'Torque est la voix dure des Anarchs.'], ['lasombra', 'Admis depuis peu, tenus à distance.'], ['nosferatu', 'Kaiser vend des informations à qui peut payer.']],
           mortels: "Au printemps 2020, la ville la plus bruyante du pays se tait. Les hôpitaux débordent, des camions frigorifiques attendent devant les portes. Chasser dans des rues vides, avec un masque, ne ressemble à rien de connu.",
           secrets: ["Thomas Arturo, à la cour, provoque des crises pour s'amuser. Il en a déjà sacrifié plus d'un.", "Le conseil et Torque ont fait tuer Callihan ensemble, quand il a cessé d'être utile.", "En 2025, la Ravnos Kali s'enfuit de New York avec une fiole du sang de l'Antédiluvien de son clan."], source: `${WEB}. Cette période vient surtout des jeux « Coteries of New York » et « Shadows of New York »`, fin: 2025 },
       ],
@@ -292,7 +292,7 @@
         { de: 1798, a: 1884, titre: 'Le trône vide', chef: ['Valerius, Ventrue', 'Sénéchal, régent, et Prince dans tout sauf le titre.'],
           texte: ["Mithras a quitté Londres en 1798 et n'a plus donné de nouvelles. Valerius gouverne en son nom et change peu à peu les serrures.", "La ville grossit sans fin, dans la fumée. Le Sabbat a tenté un soulèvement. Dans l'East End, un Nosferatu se fait appeler Prince et ses pauvres le croient."],
           forces: [['Ventrue', 3, 'Le régent et son cercle.'], ['Sabbat', 2, 'Battu, mais il a goûté à la ville.'], ['Clans indépendants', 3, 'Sétites et Ravnos profitent du vide.'], ['East End', 2, 'Un autre Prince, une autre loi.']],
-          clans: [['ventrue', "Valerius, et son infante Anne qui apprend vite."], ['nosferatu', 'Fagin, le « Prince de l\'East End ».'], ['seth', 'De retour, avec un temple.'], ['ravnos', "Installés dans l'est."], ['tremere', "Ils frappent à la porte."]],
+          clans: [['ventrue', "Valerius, et son infante Anne qui apprend vite."], ['nosferatu', 'Fagin, le « Prince de l\'East End ».'], ['seth', 'De retour, avec un temple.'], ['ravnos', "Installés dans l'est."], ['tremere', "Mal vus du trône, mais représentés au conseil."]],
           mortels: "Londres passe d'un million à près de cinq millions d'habitants. La Grande Puanteur de 1858 fait enfin creuser des égouts, et le premier métro roule en 1863.",
           secrets: ["Valerius n'a pas beaucoup cherché son maître.", "Anne Bowesley a deux diableries à cacher, toutes deux commises avec l'accord discret de quelqu'un de haut placé. Les livres ne disent pas quand."], source: WEB },
         { de: 1885, a: 1939, titre: 'Le retour du maître', chef: ['Mithras, Ventrue', 'Anne Bowesley est sa sénéchale. Valerius a perdu sa charge.'],
@@ -333,6 +333,91 @@
       ] },
   ];
 
+  /* ------------------------------------------------ Les Primogènes
+     membres : [nom, clan, première année, dernière année, texte, fiche dans pnj-officiels.js]
+     notes : [première année, dernière année, texte]. Chaque époque a au moins un membre ou une note. */
+  E.conseils = {
+    chicago: {
+      membres: [
+        ['Critias', 'brujah', 1942, 2999, "Le plus âgé du conseil. Philosophe grec, venu voir de près les expériences atomiques de Fermi.", 'critias'],
+        ['Procet', 'brujah', 1919, 1987, "L'un des trois fondateurs. Il disputait la pègre à Lodin. Détruit à la fin des Guerres du Conseil."],
+        ['Tyler', 'brujah', 1969, 1993, "Elle et Critias se haïssent, et ils votent à la même table.", 'tyler'],
+        ['Inyanga', 'gangrel', 1919, 2001, "Fondatrice, elle aussi. Elle essaie de limiter les dégâts des autres.", 'inyanga'],
+        ['Rosa « Rose » Hernandez', 'gangrel', 2010, 2999, "Elle a gardé son siège alors que son clan a quitté la Camarilla."],
+        ['Khalid', 'nosferatu', 1919, 2999, "Le troisième fondateur. Il écoute beaucoup, il répond peu.", 'khalid'],
+        ['Annabelle Treabelle', 'toreador', 1969, 2999, "Sa voix fait souvent la majorité. Elle le sait et la fait payer.", 'annabelle-treabelle'],
+        ['Nicolaï Antonescu', 'tremere', 1919, 2008, "Aucun Tremere de la ville ne bouge sans son accord.", 'nicolai-antonescu'],
+        ['Jason « Son » Newberry', 'malkavien', 2018, 2999, "Il a pris la suite de Maureen O'Leary, dont il est l'infant."],
+        ['Marcel', 'seth', 2018, 2999, "Une voix de conseiller, au nom des clans sans siège."],
+      ],
+      notes: [
+        [1, 1836, "Pas de cour, donc pas de Primogènes."],
+        [1837, 1918, "Le conseil n'existe pas encore. Sa première réunion date de 1919, pendant un concert."],
+        [1919, 1968, "Le livre compte sept voix à l'époque de Capone sans nommer tout le monde. Tyler et Annabelle vivent déjà en ville et siègent peut-être."],
+        [1969, 1987, "Sept voix. C'est ce conseil qui se déchire autour de Maldavis."],
+        [1988, 1992, "Six sièges, un record en Amérique. Aucun Ventrue ni aucun Malkavien n'en occupe."],
+        [1993, 1993, "Les livres ne disent pas ce que devient Tyler après la guerre."],
+        [1994, 2006, "Le conseil gouverne seul. Inyanga le quitte sans bruit au début des années 2000, et ses collègues la croient en voyage."],
+        [2007, 2009, "Nicolaï disparaît en 2008, quand la Fondation de Vienne est détruite. Les Tremere perdent leur siège avec lui."],
+        [2010, 2017, "Nos sources ne nomment ni Ventrue ni Malkavien au conseil pendant ces années."],
+        [2018, 2999, "Nos sources ne nomment pas de Primogène ventrue."],
+      ],
+      source: '« Chicago by Night », 1re édition française, jusqu\'en 1992. Wikis officiel et White Wolf ensuite',
+    },
+    'new-york': {
+      membres: [
+        ['Addison Payne', 'ventrue', 2019, 2999, "Il représente le clan du Prince."],
+        ['Samira', 'assamite', 2019, 2999, "Le même clan que le Shérif, ce qui fait beaucoup de monde armé près du trône."],
+        ['Carter Vanderweyden', 'malkavien', 2019, 2999, "Il siège pour les Malkaviens."],
+        ['Julia Sowinski', 'lasombra', 2020, 2999, "Étreinte en 2019 et déjà au conseil. Son clan n'avait qu'une représentante, elle en a fait un siège."],
+      ],
+      notes: [
+        [1, 1624, "Aucune cour, donc aucun Primogène."],
+        [1625, 1899, "Aucune source que nous avons lue ne nomme les Primogènes de cette époque."],
+        [1900, 1979, "Le Sabbat tient la ville, et il n'a pas de Primogènes. Il a un évêque."],
+        [1980, 1998, "Le Sabbat obéit à un archevêque. Michaela a une cour dans son enclave, mais nos sources n'y nomment aucun Primogène."],
+        [1999, 2018, "Il y a de nouveau une cour, mais nos sources ne disent pas qui siège au conseil."],
+        [2019, 2999, "Les Primogènes toréador, nosferatu et tremere ne sont pas nommés. Aisling Sturbridge dirige la Fondation, ce qui en ferait une candidate évidente."],
+      ],
+      source: 'wiki White Wolf, d\'après « Shadows of New York » et les suppléments V5',
+    },
+    paris: {
+      membres: [],
+      notes: [
+        [1, 1492, "La Camarilla n'existe pas encore, et ses Primogènes non plus. Les Anciens forment la cour du Prince."],
+        [1493, 1788, "Paris a une cour brillante, mais aucune source que nous avons lue ne nomme ses Primogènes."],
+        [1789, 1799, "Plus de Prince, plus de conseil."],
+        [1800, 1869, "Aucun Primogène nommé. On connaît seulement l'intendant de Villon, le Toréador Félicien Beaumont."],
+        [1870, 2021, "Villon règne en public et nos sources ne nomment aucun Primogène. À vous de remplir les fauteuils."],
+        [2022, 2999, "Villon a disparu, et nos sources ne disent pas qui siège en son absence."],
+      ],
+      source: 'wikis officiel et White Wolf. « Paris by Night » existe, nous ne l\'avons pas eu sous les yeux',
+    },
+    londres: {
+      membres: [
+        ['Reginald Moore', 'brujah', 1837, 2011, "Autodidacte, il préfère les cercles de lecture aux bagarres."],
+        ['Eric Baring-Gould', 'toreador', 1880, 2011, "Ancien avocat. Il doit son siège à Rafael de Corazón et soutient Anne Bowesley."],
+        ['Pachard', 'tremere', 1837, 1879, "Sa mort inexpliquée a fait scandale."],
+        ['Edward Bainbridge', 'tremere', 1880, 1939, "Le successeur de Pachard. On le croise au British Museum."],
+        ['Willum Timothy', 'malkavien', 1837, 1940, "Détruit par une bombe pendant le Blitz."],
+        ['Madame Rosna', 'malkavien', 1941, 2011, "Seule Malkavienne à s'être présentée après la mort de Timothy."],
+        ['Richard de Worde', 'nosferatu', 1837, 2011, "Maître espion de Mithras pendant des siècles, puis seigneur du métro."],
+      ],
+      notes: [
+        [1, 1485, "La Camarilla n'existe pas encore. Mithras écoute ses barons quand il en a envie."],
+        [1486, 1836, "Mithras a un conseil, mais nos sources n'en nomment pas les membres."],
+        [1837, 1939, "Les sources parlent d'époque victorienne sans donner d'année. Nos dates d'entrée sont donc approchées, celle de Richard de Worde surtout."],
+        [1940, 2011, "Anne garde un conseil faible et paie les Toréador pour leur soutien. Le wiki cite aussi Achadramenos, Malkavien, et Nicholas, Nosferatu, sans dire quand ils siègent."],
+        [2012, 2999, "Plus de cour, plus de conseil. Richard de Worde aurait été détruit pendant la chute de la ville."],
+      ],
+      source: 'wiki White Wolf',
+    },
+  };
+  E.conseil = (n, annee) => {
+    const c = E.conseils[E.lieu(n)?.id], dans = ([de, a]) => annee >= de && annee <= a;
+    return c && annee ? { membres: c.membres.filter((m) => dans(m.slice(2))), note: c.notes.find(dans)?.[2] || '', source: c.source } : null;
+  };
+
   E.annee = (x) => (/^\s*\d{1,4}\s*$/.test(x) && +x >= 1 && +x <= 2999 ? +x : 0);
   E.lieu = (n) => E.lieux[n - 1] || null;
   E.anneeEdition = { 1: 1992, 3: 1999, 20: 2011, 5: 2020 };
@@ -357,6 +442,10 @@
   const nomClan = (id) => { const c = E.clan[id], ed = E.ed(); return c.nom[ed] || c.nom[3] || c.nom[5]; };
   const faits = (l) => `<ul class="frise">${l.map(([a, t, m]) => `<li${a === annee ? ' class="ici"' : ''}><b>${a}</b><div>${t}${m ? ' <small>Histoire réelle</small>' : ''}</div></li>`).join('')}</ul>`;
 
+  function conseil() {
+    const c = E.conseil(lieu, annee);
+    return !c ? '' : `<section class="bloc" id="primogenes"><h2>Le conseil des Primogènes</h2>${c.membres.length ? `<ul class="mo-clans">${c.membres.map(([nom, id, , , t, fiche]) => `<li>${E.embleme(E.clan[id].signe)}<div><b>${nom}</b><i>${nomClan(id)}</i><p>${t}</p>${fiche ? `<a href="pnj.html#off-${fiche}">Voir sa fiche</a>` : ''}</div></li>`).join('')}</ul>` : ''}${c.note ? `<p>${c.note}</p>` : ''}<p class="mo-source">Source : ${c.source}.</p></section>`;
+  }
   function situation() {
     const l = E.lieu(lieu), s = E.situation(lieu, annee), sortie = document.getElementById('mo-sortie');
     zone.querySelectorAll('[data-epoque]').forEach((b) => b.setAttribute('aria-pressed', String(l.epoques[b.dataset.epoque] === s)));
@@ -368,6 +457,7 @@
       <section class="bloc mo-texte"><h2>Ce que tout le monde sait</h2>${s.texte.map((t) => (Array.isArray(t) ? (annee >= t[0] ? `<p>${t[1]}</p>` : '') : `<p>${t}</p>`)).join('')}</section>
       <section class="bloc"><h2>L'influence de chacun</h2><ul class="mo-forces">${s.forces.map(([n, v, t]) => `<li><b>${n}</b><span class="mo-niv">${niveau(v)}${NIVEAUX[v]}</span><p>${t}</p></li>`).join('')}</ul></section>
       <section class="bloc"><h2>Les clans qui comptent</h2><ul class="mo-clans">${s.clans.map(([id, t]) => `<li>${E.embleme(E.clan[id].signe)}<div><b>${nomClan(id)}</b><p>${t}</p></div></li>`).join('')}</ul></section>
+      ${conseil()}
       ${l.id === 'chicago' && annee >= 1837 ? '<p><a class="btn sec" href="pnj.html#officiels">Les fiches des personnages de Chicago</a></p>' : ''}
       <section class="bloc"><h2>Chez les mortels</h2><p>${s.mortels}</p></section>
       ${passe.length ? `<section class="bloc"><h2>Jusqu'ici</h2>${faits(passe)}</section>` : ''}

@@ -16,3 +16,4 @@
 .mo-secrets { background: var(--mur-2); color: var(--sur-mur); border-radius: 3px; margin: 0 0 20px; } .mo-secrets summary { padding: 18px 24px; font: 700 1.4rem/1.2 var(--titre); cursor: pointer; } .mo-secrets > div { padding: 0 24px 22px; } .mo-secrets h3 { margin: 14px 0 8px; } .mo-secrets ul:not(.frise) { max-width: 70ch; } .mo-secrets .frise b { color: var(--rose-vif); } .mo-secrets .frise li { border-color: var(--mur-3); } .mo-secrets small { color: var(--sur-mur-2); }
 .mo-source { font: 500 1rem/1.4 var(--ui); color: var(--encre-2); max-width: 70ch; }
 @media (max-width: 760px) { .mo-forces li { grid-template-columns: minmax(0, 1fr) auto; } .mo-forces p { grid-column: 1 / -1; } }
+#primogenes i { display: block; font: 500 1.05rem/1.4 var(--ui); color: var(--encre-2); } #primogenes ul + p { margin-top: 18px; } #primogenes li a { display: inline-block; padding: 6px 0; }
