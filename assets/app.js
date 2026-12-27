@@ -107,7 +107,7 @@
     if (reussi) {
       const triomphe = crit && dix.some((d) => d.soif);
       titre = triomphe ? 'Critique sanglant' : crit ? 'Critique' : 'Réussite';
-      detail += `, marge ${marge}.` + (triomphe ? ' Vous réussissez, et la Bête s\'en mêle.' : '');
+      detail += `, marge ${marge}.` + (triomphe ? ' Vous réussissez, mais la Bête s\'en mêle.' : '');
     } else {
       const bestial = des.some((d) => d.soif && d.v === 1);
       titre = bestial ? 'Échec bestial' : total === 0 ? 'Échec total' : 'Échec';
