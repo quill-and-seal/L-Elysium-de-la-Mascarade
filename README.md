@@ -1,0 +1,13 @@
+# L'Élysium de la Mascarade
+
+Site de référence en français pour *Vampire : La Mascarade*, 1re édition, 3e édition et V5 : règles, clans, disciplines, société, outils de Conteur et créateur de personnage.
+
+Site statique, sans étape de construction : ouvrez `index.html` dans un navigateur.
+
+- `*.html` : une page par thème. L'attribut `data-for="1 3 5"` indique les éditions concernées par un passage.
+- `assets/donnees.js` : clans, disciplines, traits et coûts. Une correction ici met à jour les pages Clans et Disciplines et le créateur.
+- `assets/createur.js`, `assets/createur.css` : créateur, expérience et fiche.
+- `assets/app.js`, `assets/style.css` : choix d'édition, filtres, lanceur de dés, habillage.
+- `.github/workflows/pages.yml` : publie le site sur GitHub Pages à chaque push sur `main`. Dans les réglages du dépôt, la source de Pages doit être « GitHub Actions ».
+
+Site de fan non officiel. Vampire : La Mascarade et le Monde des Ténèbres sont des marques de Paradox Interactive AB. Polices sous licence SIL OFL, html-to-image sous licence MIT (voir les fichiers `LICENCE-*`).
