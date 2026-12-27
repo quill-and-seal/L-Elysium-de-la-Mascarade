@@ -9,6 +9,7 @@ Site statique, sans étape de construction : ouvrez `index.html` dans un navigat
 - `assets/createur.js`, `assets/createur.css` : créateur, expérience et fiche.
 - `table.html`, `assets/table.js`, `assets/table.css` : codes de table du MJ, livres, générations et année de campagne. Le code contient les choix du MJ, rien n'est envoyé sur un serveur. L'ordre des listes `E.livres` et `ORDRE` fait partie du code : on ajoute à la fin, on ne déplace rien.
 - `assets/carte.js`, `assets/carte.css`, `assets/carte-monde.js` : carte du monde de la page politique et du code de table. Chaque lieu de `E.lieux` y a son point, placé par `lat` et `lon`. Fond : Natural Earth, domaine public.
+- `pnj.html`, `assets/pnj.js`, `assets/pnj.css` : fiche de PNJ pour le MJ. `assets/pnj-officiels.js` contient les personnages de Chicago, avec les valeurs de la 1re édition ; `depuis()` les adapte aux autres éditions.
 - `monde.html`, `assets/monde.js`, `assets/monde.css` : situation politique par lieu et par année. La liste `E.lieux` suit la même règle : on ajoute à la fin, la place sert de numéro dans le code de table.
 - `assets/app.js`, `assets/style.css` : choix d'édition, filtres, lanceur de dés, habillage.
 - `outils/versions.py` : à lancer après chaque modification d'un fichier de `assets/` (`python3 outils/versions.py`). Il met à jour les numéros `?v=` pour que les navigateurs ne gardent pas une ancienne version. La publication le relance par sécurité.

@@ -1,0 +1,10 @@
+/* Fiche de PNJ */
+#pnj .bloc { margin-bottom: 48px; scroll-margin-top: calc(var(--haut) + 16px); }
+.pnj-hasard { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; } .pnj-hasard .champ { flex: 0 1 200px; }
+.pnj-officiels { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); } .pnj-officiels button { padding-bottom: 0; min-height: 78px; }
+.pnj-n { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; border-top: 1px solid var(--filet); font-family: var(--texte); } .pnj-n input { width: 68px; min-height: 38px; padding: 4px 8px; text-align: center; font-variant-numeric: lining-nums; background: var(--papier); }
+.pnj-joueurs { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 500 1.05rem/1.3 var(--ui); } .pnj-joueurs input { width: 20px; height: 20px; flex: none; accent-color: var(--rose); }
+.pnj-feuille .f-id { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pnj-l { margin: 4px 0; line-height: 1.35; } .pnj-feuille h4 { margin-top: 8px; } .pnj-feuille .f3 h4, .pnj-feuille .pf h4 { margin-top: 0; } .pnj-feuille .f3 { gap: 6px 14px; } .pnj-feuille .points { display: flex; }
+.pnj-v { font: 700 1.15rem/1 var(--ui); font-variant-numeric: lining-nums; } .pnj-feuille .petit { color: var(--encre-2); margin-top: 14px; }
+@container (max-width: 640px) { .pnj-feuille .f-id { grid-template-columns: minmax(0, 1fr); } }
+@media print { #pnj .bloc { margin: 0; } main > :not(.corps) { display: none; } .pnj-feuille .cases { gap: 2px; } }

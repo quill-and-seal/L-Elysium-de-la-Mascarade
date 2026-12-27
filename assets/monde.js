@@ -368,6 +368,7 @@
       <section class="bloc mo-texte"><h2>Ce que tout le monde sait</h2>${s.texte.map((t) => (Array.isArray(t) ? (annee >= t[0] ? `<p>${t[1]}</p>` : '') : `<p>${t}</p>`)).join('')}</section>
       <section class="bloc"><h2>L'influence de chacun</h2><ul class="mo-forces">${s.forces.map(([n, v, t]) => `<li><b>${n}</b><span class="mo-niv">${niveau(v)}${NIVEAUX[v]}</span><p>${t}</p></li>`).join('')}</ul></section>
       <section class="bloc"><h2>Les clans qui comptent</h2><ul class="mo-clans">${s.clans.map(([id, t]) => `<li>${E.embleme(E.clan[id].signe)}<div><b>${nomClan(id)}</b><p>${t}</p></div></li>`).join('')}</ul></section>
+      ${l.id === 'chicago' && annee >= 1837 ? '<p><a class="btn sec" href="pnj.html#officiels">Les fiches des personnages de Chicago</a></p>' : ''}
       <section class="bloc"><h2>Chez les mortels</h2><p>${s.mortels}</p></section>
       ${passe.length ? `<section class="bloc"><h2>Jusqu'ici</h2>${faits(passe)}</section>` : ''}
       <details class="mo-secrets"><summary>Pour le Conteur seulement</summary><div><h3>Ce que presque personne ne sait</h3><ul>${s.secrets.map((t) => `<li>${t}</li>`).join('')}</ul>${suite.length ? `<h3>Ce qui arrive ensuite</h3><p>Si vous laissez l'histoire suivre son cours. Vos joueurs peuvent très bien l'en empêcher.</p>${faits(suite)}` : ''}</div></details>
