@@ -51,7 +51,6 @@
   const controle = (l) => l.reduce((s, n, i) => s + n * (2 * i + 1), 7) % 32;
 
   // Année de campagne : un entier de 1 à 2999, sinon 0
-  E.annee = (x) => (/^\s*\d{1,4}\s*$/.test(x) && +x >= 1 && +x <= 2999 ? +x : 0);
   const grouper = (s) => s.match(/.{4}/g).join('-');
 
   // Clans que ces livres apportent, dans l'édition donnée
@@ -85,25 +84,26 @@
   E.resumeTable = (t) => {
     const tous = E.clansDesLivres(t.ed, t.livres);
     const noms = t.clans.map((id) => E.clan[id].nom[t.ed]).sort((a, b) => a.localeCompare(b, 'fr'));
-    return `<dl class="table-regles"><div><dt>Édition</dt><dd>${E.EDITIONS[t.ed].nom}</dd></div><div><dt>Livres</dt><dd>${t.livres.map((i) => E.livres[t.ed][i].nom).join(', ')}</dd></div><div><dt>Clans</dt><dd>${tous.length === t.clans.length ? 'Tous ceux de ces livres' : noms.join(', ')}</dd></div><div><dt>Génération</dt><dd>${t.gen}e au plus bas</dd></div>${t.annee ? `<div><dt>Année</dt><dd>${t.annee}</dd></div>` : ''}</dl>`;
+    return `<dl class="table-regles"><div><dt>Édition</dt><dd>${E.EDITIONS[t.ed].nom}</dd></div><div><dt>Livres</dt><dd>${t.livres.map((i) => E.livres[t.ed][i].nom).join(', ')}</dd></div><div><dt>Clans</dt><dd>${tous.length === t.clans.length ? 'Tous ceux de ces livres' : noms.join(', ')}</dd></div><div><dt>Génération</dt><dd>${t.gen}e au plus bas</dd></div>${E.lieu(t.lieu) ? `<div><dt>Lieu</dt><dd>${E.lieu(t.lieu).nom}</dd></div>` : ''}${t.annee ? `<div><dt>Année</dt><dd>${t.annee}</dd></div>` : ''}</dl>${E.lieu(t.lieu) ? `<p>${E.enBref(t.lieu, t.annee)}<a href="${E.lienMonde(t.lieu, t.annee)}">Lire la situation politique</a></p>` : ''}`;
   };
 
   /* ------------------------------------------------ Page du MJ */
   const zone = document.getElementById('table-mj');
   if (!zone) return;
   const { esc } = E;
-  let ed, livres, clans, gen, annee = '', avis = '';
+  let ed, livres, clans, gen, annee = '', lieu = 0, avis = '';
   const base = (e) => { ed = e; livres = [0]; clans = E.clansDesLivres(ed, livres); gen = E.generationCourante[ed]; };
   const lien = (code) => new URL(`createur.html#table=${code}`, location.href).href;
 
   // Séparé du reste pour ne pas déranger la saisie de l'année
   function rendreCode() {
     const an = E.annee(annee), faux = String(annee).trim() && !an;
-    const t = clans.length && !faux ? E.lireTable(E.coderTable({ ed, livres, clans, gen, annee: an })) : null;
+    const t = clans.length && !faux ? E.lireTable(E.coderTable({ ed, livres, clans, gen, annee: an, lieu })) : null;
     document.getElementById('tm-sortie').innerHTML = t
       ? `<div class="tm-code marbre"><output id="tm-code">${t.code}</output><div class="cc-boutons"><button type="button" class="btn" id="tm-copie" data-copie="${t.code}">Copier le code</button><button type="button" class="btn sec" id="tm-lien" data-copie="${esc(lien(t.code))}">Copier le lien</button></div></div><p role="status" class="tm-avis">${avis}</p><p>Le joueur entre ce code au départ du créateur de personnage. Avec le lien, il n'a rien à taper.</p>`
       : `<p class="note" role="status">${faux ? "L'année doit être un nombre de 1 à 2999." : 'Autorisez au moins un clan pour obtenir un code.'}</p>`;
     avis = '';
+    document.getElementById('tm-monde').innerHTML = lieu ? `${E.enBref(lieu, an)}<a href="${E.lienMonde(lieu, an)}">Lire la situation politique</a>` : '';
   }
 
   function rendre() {
@@ -116,7 +116,9 @@
         <fieldset class="tm"><legend>Clans autorisés</legend><div class="tm-choix">${ouverts.map((id) => `<button type="button" id="tm-c-${id}" class="puce" aria-pressed="${clans.includes(id)}" data-clan="${id}">${E.embleme(E.clan[id].signe)}${E.clan[id].nom[ed]}</button>`).join('')}</div>
           <p class="tm-tous"><button type="button" class="btn sec" id="tm-tous" data-tous="1">Tout autoriser</button><button type="button" class="btn sec" id="tm-aucun" data-tous="0">Tout retirer</button></p></fieldset>
         <label class="tm-gen">Génération la plus basse<select id="tm-gen">${E.generationsPermises[ed].map((g) => `<option value="${g}" ${g === gen ? 'selected' : ''}>${g}e${g === E.generationCourante[ed] ? ', limite habituelle' : g < E.generationCourante[ed] ? ', Ancien' : ''}</option>`).join('')}</select></label>
+        <label class="tm-gen">Lieu de la campagne<select id="tm-lieu">${E.optionsLieux(lieu)}</select><small>Facultatif. Le site connaît la situation politique des villes de cette liste.</small></label>
         <label class="tm-gen">Année de la campagne<input type="number" id="tm-annee" min="1" max="2999" inputmode="numeric" placeholder="1995" value="${esc(annee)}"><small>Facultatif. Si vous laissez vide, chaque joueur note l'année sur sa fiche.</small></label>
+        <p id="tm-monde" class="tm-monde" role="status"></p>
       </section>
       <section class="bloc"><h2>Le code à donner</h2><div id="tm-sortie"></div></section>
       <section class="bloc"><h2>Relire un code</h2><p>Collez un code pour retrouver ses règles ou les modifier.</p><form class="tm-relire"><label>Code<input type="text" id="tm-ancien" autocomplete="off" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX"></label><button class="btn sec">Relire</button></form><p role="status" class="tm-avis" id="tm-erreur"></p></section>`;
@@ -143,6 +145,7 @@
       // Un livre ajouté ouvre ses clans, un livre retiré ferme ceux que lui seul apportait
       clans = [...clans.filter((id) => apres.includes(id)), ...apres.filter((id) => !avant.includes(id))];
     } else if (t.id === 'tm-gen') gen = +t.value;
+    else if (t.id === 'tm-lieu') lieu = +t.value;
     else return;
     rendre();
   });
@@ -151,7 +154,7 @@
     e.preventDefault();
     const t = E.lireTable(document.getElementById('tm-ancien').value);
     if (!t) { document.getElementById('tm-erreur').textContent = "Ce code n'est pas valide. Vérifiez chaque signe."; return; }
-    ({ ed, livres, clans, gen } = t); annee = t.annee || '';
+    ({ ed, livres, clans, gen } = t); annee = t.annee || ''; lieu = E.lieu(t.lieu) ? t.lieu : 0;
     if (E.ed() !== ed) E.choisirEdition(ed); else rendre();
     zone.scrollIntoView();
   });

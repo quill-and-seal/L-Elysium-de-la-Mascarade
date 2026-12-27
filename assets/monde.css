@@ -1,0 +1,18 @@
+/* Situation politique */
+.mo-choix { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; margin-bottom: 18px; } .mo-choix label { font: 700 1.1rem/1.3 var(--ui); } .mo-choix select, .mo-choix input { display: block; margin-top: 6px; } .mo-choix select { min-width: 220px; } .mo-choix input { width: 130px; } .mo-choix p { font: 500 1.05rem/44px var(--ui); color: var(--encre-2); margin: 0; }
+.mo-frise { position: relative; display: flex; overflow-x: auto; border-top: 3px solid var(--encre); padding-bottom: 8px; margin-bottom: 26px; }
+.mo-frise button { flex: 0 0 auto; max-width: 190px; min-height: 76px; text-align: left; border: 0; border-right: 1px solid var(--filet); background: none; color: var(--encre); padding: 12px 18px 12px 14px; cursor: pointer; } .mo-frise button:hover { background: var(--papier-2); }
+.mo-frise span { display: block; font: 700 .98rem/1.2 var(--ui); color: var(--encre-2); font-variant-numeric: lining-nums; white-space: nowrap; } .mo-frise b { font: 700 1.3rem/1.1 var(--titre); }
+.mo-frise button[aria-pressed="true"] { background: var(--rose); color: #fff; } .mo-frise button[aria-pressed="true"] span { color: #fff; } .mo-frise button:focus-visible { outline-offset: -3px; }
+.mo-une { padding: clamp(24px, 4vw, 44px); border-radius: 3px; margin-bottom: 40px; } .mo-une h2 { font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1; } .mo-date { font: 700 1.15rem/1.3 var(--ui); color: var(--sur-mur-2); margin: 0 0 6px; font-variant-numeric: lining-nums; }
+.mo-chef { margin-top: 24px; } .mo-chef span { font: 700 1rem/1.3 var(--ui); color: var(--sur-mur-2); } .mo-chef b { display: block; font: 700 1.8rem/1.15 var(--titre); } .mo-chef p { margin: 4px 0 0; max-width: 46em; }
+#monde .bloc { margin-bottom: 44px; } .mo-texte p { font-size: 1.16rem; }
+.mo-forces, .mo-clans { list-style: none; padding: 0; margin: 0; max-width: none !important; }
+.mo-forces li { display: grid; grid-template-columns: 190px 190px minmax(0, 1fr); gap: 4px 20px; align-items: baseline; padding: 12px 0; margin: 0; border-bottom: 1px solid var(--filet); } .mo-forces b { font: 700 1.35rem/1.1 var(--titre); } .mo-forces p, .mo-clans p { margin: 0; }
+.mo-niv { display: flex; align-items: center; gap: 12px; font: 700 1rem/1.2 var(--ui); } .mo-niv .points { padding: 0; }
+.mo-clans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; } .mo-clans li { display: flex; gap: 16px; background: var(--papier-2); border-radius: 3px; padding: 16px 18px; margin: 0; } .mo-clans svg { width: 44px; height: 44px; flex: none; color: var(--rose); --mur: var(--papier-2); } .mo-clans b { font: 700 1.35rem/1.1 var(--titre); }
+.frise li.ici { background: var(--rose-pale); } .frise small { font: 500 .95rem/1.3 var(--ui); color: var(--encre-2); white-space: nowrap; }
+#monde .frise li { grid-template-columns: 70px minmax(0, 1fr); padding-left: 10px; padding-right: 10px; }
+.mo-secrets { background: var(--mur-2); color: var(--sur-mur); border-radius: 3px; margin: 0 0 20px; } .mo-secrets summary { padding: 18px 24px; font: 700 1.4rem/1.2 var(--titre); cursor: pointer; } .mo-secrets > div { padding: 0 24px 22px; } .mo-secrets h3 { margin: 14px 0 8px; } .mo-secrets ul:not(.frise) { max-width: 70ch; } .mo-secrets .frise b { color: var(--rose-vif); } .mo-secrets .frise li { border-color: var(--mur-3); } .mo-secrets small { color: var(--sur-mur-2); }
+.mo-source { font: 500 1rem/1.4 var(--ui); color: var(--encre-2); max-width: 70ch; }
+@media (max-width: 760px) { .mo-forces li { grid-template-columns: minmax(0, 1fr) auto; } .mo-forces p { grid-column: 1 / -1; } }

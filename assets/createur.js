@@ -27,7 +27,7 @@
   const neuf = (ed) => ({
     v: 1, uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ed,
     nom: '', joueur: '', chronique: '', concept: '', pere: '', refuge: '', nature: '', attitude: '', but: '', apparence: '', notes: '', convictions: '', attaches: '', specialites: '',
-    annee: '', naissance: '', etreinte: '',
+    annee: '', lieu: 0, naissance: '', etreinte: '',
     table: tableActive(ed), gen: 0, clan: '', pred: '', predDisc: '', predSpe: 0, age: 'nouveaune', repart: 'equilibre',
     prioA: [0, 1, 2], prioC: [0, 1, 2], defauts: 0, sang0: 10,
     b: {}, f: {}, x: [], gains: [], pouvoirs: {}, jeu: {},
@@ -40,6 +40,7 @@
     ['nom', 'joueur', 'chronique', 'concept', 'pere', 'refuge', 'nature', 'attitude', 'but', 'apparence', 'notes', 'convictions', 'attaches', 'specialites'].forEach((k) => { if (typeof o[k] === 'string') p[k] = o[k].slice(0, 4000); });
     if (typeof o.uid === 'string' && /^[a-z0-9]{4,30}$/.test(o.uid)) p.uid = o.uid;
     ['annee', 'naissance', 'etreinte'].forEach((k) => { p[k] = String(E.annee(o[k]) || ''); });
+    if (E.lieu(+o.lieu)) p.lieu = +o.lieu;
     const t = o.table ? E.lireTable(o.table) : null;
     p.table = t?.ed === o.ed ? t.code : '';
     if (E.generationsAccordees[o.ed].includes(+o.gen)) p.gen = +o.gen;
@@ -106,6 +107,7 @@
   };
   /* Dates : l'année de la table l'emporte sur celle du personnage */
   const annee = (p) => table(p)?.annee || E.annee(p.annee);
+  const lieu = (p) => { const t = table(p); return E.lieu(t?.lieu) ? t.lieu : p.lieu; };
   const dates = (p) => {
     const a = annee(p), n = E.annee(p.naissance), e = E.annee(p.etreinte);
     return { a, n, e, age: n && e && e >= n ? e - n : null, nonVie: a && e && a >= e ? a - e : null };
@@ -386,10 +388,12 @@
     },
   };
   const effetDates = () => { const d = dates(p); return [d.age !== null && `Corps de ${ans(d.age)}`, d.nonVie !== null && `${ans(d.nonVie)} de non-vie`].filter(Boolean).join(', ') || "L'âge du corps et les années de non-vie se calculent ici."; };
+  const effetLieu = () => (lieu(p) ? `${E.enBref(lieu(p), annee(p))}<a href="${E.lienMonde(lieu(p), annee(p))}">Lire la situation politique</a>` : '');
   const blocDates = () => {
     const an = table(p)?.annee;
     const nombre = (k, titre) => `<label class="champ">${titre}<input type="text" inputmode="numeric" maxlength="4" id="f-${k}" data-champ="${k}" value="${esc(p[k])}" autocomplete="off"></label>`;
-    return `<h3>Dates</h3><div class="cc-champs">${an ? `<label class="champ">Année de la campagne<input type="text" value="${an}" disabled><small>Fixée par votre table.</small></label>` : nombre('annee', 'Année de la campagne')}${nombre('naissance', 'Année de naissance')}${nombre('etreinte', "Année de l'Étreinte")}</div><p id="effet-dates" role="status">${effetDates()}</p>`;
+    const fixe = E.lieu(table(p)?.lieu);
+    return `<h3>Lieu et dates</h3><div class="cc-champs">${fixe ? `<label class="champ">Lieu de la campagne<input type="text" value="${fixe.nom}" disabled><small>Fixé par votre table.</small></label>` : `<label class="champ">Lieu de la campagne<select id="f-lieu" data-lieu>${E.optionsLieux(p.lieu)}</select></label>`}${an ? `<label class="champ">Année de la campagne<input type="text" value="${an}" disabled><small>Fixée par votre table.</small></label>` : nombre('annee', 'Année de la campagne')}${nombre('naissance', 'Année de naissance')}${nombre('etreinte', "Année de l'Étreinte")}</div><p id="effet-dates" role="status">${effetDates()}</p><p id="effet-lieu" role="status">${effetLieu()}</p>`;
   };
   const blocTable = () => {
     const code = tableActive(p.ed), t = code ? E.lireTable(code) : null;
@@ -414,7 +418,7 @@
   const ligneF = (nom, k) => { const v = val(p, k), m = Math.max(5, v); return `<div class="lf${v ? '' : ' zero'}"><span>${esc(nom)}</span>${points(v, m)}</div>`; };
   function fiche() {
     const r = R(p), c = E.clan[p.clan], v5 = p.ed === 5, j = p.jeu, pr = v5 && p.clan !== 'sangclair' && pred(p);
-    const id = [['Joueur', p.joueur], ['Chronique', p.chronique], ['Concept', p.concept], ...(v5 ? [['Prédateur', pr?.nom], ['Ambition', p.but]] : [['Nature', p.nature], ['Attitude', p.attitude]]), ['Génération', generation(p).replace(' génération', '')], ['Père ou Mère', p.pere], ['Refuge', p.refuge], ['Campagne', dates(p).a], ['Étreinte', dates(p).e && `${dates(p).e}${dates(p).age !== null ? `, à ${ans(dates(p).age)}` : ''}`], ['Non-vie', dates(p).nonVie !== null && ans(dates(p).nonVie)]];
+    const id = [['Joueur', p.joueur], ['Chronique', p.chronique], ['Concept', p.concept], ...(v5 ? [['Prédateur', pr?.nom], ['Ambition', p.but]] : [['Nature', p.nature], ['Attitude', p.attitude]]), ['Génération', generation(p).replace(' génération', '')], ['Père ou Mère', p.pere], ['Refuge', p.refuge], ['Campagne', [E.lieu(lieu(p))?.nom, dates(p).a].filter(Boolean).join(', ')], ['Étreinte', dates(p).e && `${dates(p).e}${dates(p).age !== null ? `, à ${ans(dates(p).age)}` : ''}`], ['Non-vie', dates(p).nonVie !== null && ans(dates(p).nonVie)]];
     const groupe = (gs, pre) => `<div class="f3">${gs.map(([g, n]) => `<div><h4>${g}</h4>${n.map((x) => ligneF(x, pre + x)).join('')}</div>`).join('')}</div>`;
     const discs = L5(p);
     const listeT = (noms, pre) => noms.filter((n) => val(p, pre + n)).map((n) => ligneF(n, pre + n)).join('');
@@ -568,8 +572,9 @@
   const cocher = (k, i) => { const l = p.jeu[k] || []; while (l.length <= i) l.push(0); l[i] = (l[i] + 1) % (p.ed === 5 ? 3 : 4); p.jeu[k] = l; maj(); };
 
   zone.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) actions[b.dataset.act]?.(b); });
-  zone.addEventListener('input', (e) => { const k = e.target.dataset.champ; if (k) { p[k] = e.target.value; sauver(); petitResume(); const d = document.getElementById('effet-dates'); if (d) d.textContent = effetDates(); } });
+  zone.addEventListener('input', (e) => { const k = e.target.dataset.champ; if (k) { p[k] = e.target.value; sauver(); petitResume(); const d = document.getElementById('effet-dates'); if (d) { d.textContent = effetDates(); document.getElementById('effet-lieu').innerHTML = effetLieu(); } } });
   zone.addEventListener('change', (e) => {
+    if ('lieu' in e.target.dataset) { p.lieu = +e.target.value; sauver(); document.getElementById('effet-lieu').innerHTML = effetLieu(); return; }
     const t = e.target, d = t.dataset;
     if (d.choix) {
       p[d.choix] = ['predSpe', 'defauts', 'gen'].includes(d.choix) ? +t.value : t.value;

@@ -13,3 +13,4 @@
 .tm-relire { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; } .tm-relire label { margin: 0; } .tm-relire input { display: block; margin-top: 6px; width: 200px; text-transform: uppercase; }
 .table-regles { margin: 10px 0 14px; } .table-regles div { display: flex; gap: 14px; padding: 5px 0; } .table-regles dt { flex: 0 0 96px; font: 700 1rem/1.5 var(--ui); } .table-regles dd { margin: 0; }
 .cc-table { background: var(--papier-2); border-radius: 3px; padding: 18px 20px; margin: 18px 0; } .cc-table h3 span { font-variant-numeric: lining-nums; font-family: var(--ui); letter-spacing: .04em; font-size: .9em; } .cc-table h3 { margin: 0 0 6px; } .cc-table .cc-boutons { margin-top: 4px; }
+.tm-monde:empty, #effet-lieu:empty { display: none; }
