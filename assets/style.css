@@ -17,7 +17,6 @@
   --sur-mur: #eef1ea; --sur-mur-2: #b9cdc2;
   --papier: #e4e9e0; --papier-2: #f1f4ee; --encre: #14211c; --encre-2: #475a51; --filet: #b4c2b7;
   --rose: #b3163a; --rose-vif: #f0476a; --rose-pale: #edd3d8;
-  --ciel-1: #1c5a50; --ciel-2: #7fb3a0;
   --haut: 64px;
   --titre: 'Grenze Gotisch', 'UnifrakturCook', 'Palatino Linotype', serif;
   --texte: 'Alegreya', 'Palatino Linotype', Georgia, serif;
@@ -29,7 +28,6 @@ html[data-ed="3"] {
   --sur-mur: #f5ecea; --sur-mur-2: #dbb9b8;
   --papier: #eae3e2; --papier-2: #f7f2f1; --encre: #24141a; --encre-2: #6a4d54; --filet: #cdbab9;
   --rose: #a5122f; --rose-vif: #ff8a94; --rose-pale: #f0d0d2;
-  --ciel-1: #6b1a30; --ciel-2: #d98b86;
 }
 /* V5 : noir, blanc, rouge */
 html[data-ed="5"] {
@@ -37,7 +35,6 @@ html[data-ed="5"] {
   --sur-mur: #f6f4f4; --sur-mur-2: #b7b0b2;
   --papier: #e6e5e6; --papier-2: #f7f7f7; --encre: #131113; --encre-2: #565055; --filet: #bfbbbe;
   --rose: #c00f26; --rose-vif: #ff4258; --rose-pale: #f3d2d5;
-  --ciel-1: #3a0a12; --ciel-2: #c8293c;
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -85,11 +82,8 @@ html[data-ed="5"] [data-for]:not([data-for~="5"]) { display: none !important; }
 
 /* ---------------- Accueil */
 .hero { overflow: hidden; }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: end; gap: 0 48px; }
 .hero-txt { padding: clamp(40px, 7vw, 96px) 0 clamp(40px, 6vw, 80px); align-self: center; }
 .hero-txt p { font-size: 1.25rem; max-width: 34em; margin: 22px 0 28px; }
-.hero-scene { margin-right: calc((min(1240px, 100vw - 96px) - 100vw) / 2); align-self: stretch; display: flex; align-items: flex-end; min-height: 560px; }
-.hero-scene svg { display: block; width: 100%; height: 100%; }
 .plaques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; border: 0; padding: 0; margin: 0; }
 .plaques legend { font: 700 1.05rem/1.3 var(--ui); margin-bottom: 10px; padding: 0; }
 .plaque { text-align: left; cursor: pointer; background: var(--mur-2); border: 1px solid color-mix(in srgb, var(--sur-mur-2) 55%, transparent); color: var(--sur-mur); padding: 14px 14px 12px; border-radius: 3px; }
@@ -197,8 +191,6 @@ dt { font: 700 1rem/1.5 var(--ui); } dd { margin: 0; }
 .pied p { color: var(--sur-mur-2); line-height: 1.45; } .pied ul { list-style: none; padding: 0; margin: 0; columns: 2; font-family: var(--ui); } .pied li a { display: inline-block; padding: 5px 0; }
 
 @media (max-width: 980px) {
-  .hero .wrap { grid-template-columns: minmax(0, 1fr); } .hero-txt { padding-bottom: 26px; }
-  .hero-scene { margin-inline: calc((100% - 100vw) / 2); min-height: 0; height: 62vw; max-height: 520px; }
   .salle, .salle.large { grid-column: span 6; }
   .plan { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .sommaire { position: static; } .sommaire ol { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; } .sommaire a { white-space: nowrap; background: var(--papier-2); padding: 12px 14px; }
